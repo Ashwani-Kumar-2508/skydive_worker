@@ -1,6 +1,6 @@
 # 工作台使用手册
 
-[返回首页](../README.md) · [安装与验收](../INSTALL.md)
+[返回首页](../README.zh-CN.md) · [安装与验收](../INSTALL.md)
 
 ## 工作流程
 

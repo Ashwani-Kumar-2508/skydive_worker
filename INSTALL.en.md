@@ -1,6 +1,6 @@
 # Install skydive_worker on a Mac
 
-[中文](INSTALL.md) · [English overview](README.en.md)
+[中文](INSTALL.md) · [English overview](README.md)
 
 **Success means the bot replies 42 to the exact private message sent by the Feishu app owner.** A running app window alone does not verify delivery.
 

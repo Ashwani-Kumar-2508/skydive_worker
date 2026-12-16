@@ -1,6 +1,6 @@
 # 在一台新 Mac 上安装 skydive_worker
 
-[English installation guide](INSTALL.en.md) · [返回首页](README.md)
+[English installation guide](INSTALL.en.md) · [返回首页](README.zh-CN.md)
 
 这份指南可单独交给目标 Mac 上的 Codex。目标是让应用所有者私聊飞书机器人，Skydive 在本机读到消息，机器人在**同一条消息下回复 42**。成功编译、窗口出现或飞书显示已连接，都只是中间步骤。
 

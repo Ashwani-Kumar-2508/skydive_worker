@@ -1,102 +1,98 @@
 <div align="center">
   <img src="docs/mark.svg" width="68" alt="">
   <h1>skydive_worker</h1>
-  <p><strong>给 Skydive 一个飞书收件箱，一份工作日志，和一段能自己更新的记忆。</strong></p>
-  <p>在飞书里派活，随时追加要求。它在 Mac 上操作应用，把文件发回原消息。</p>
-  <p><a href="README.en.md">English</a> · <a href="#安装">交给 Codex 安装</a> · <a href="INSTALL.md">独立安装指南</a> · <a href="docs/USAGE.md">使用手册</a> · <a href="#路线图">路线图</a> · <a href="LICENSE">MIT</a></p>
+  <p><strong>Give Skydive a desk.</strong></p>
+  <p>A chat app for Skydive with a work queue, a work log, and Self-Evolving Memory.</p>
+  <p>It works like a teammate. It picks up tasks, adapts when plans change, delivers the work, and learns as it goes.</p>
+  <p><a href="README.zh-CN.md">简体中文</a> · <a href="#install">Install with Codex</a> · <a href="INSTALL.en.md">Setup guide</a> · <a href="docs/DEMO.md">Demo timeline</a> · <a href="LICENSE">MIT</a></p>
 </div>
 
-## 55 秒内被打断两次，它还记得该把哪一版发给谁吗？
+## Two chats, one Mac, and a change of plan
 
-Mia 要剪片，Ben 要算 34 人的午餐费。片子剪到一半，Mia 又把活动改到了下周。
+Mia asks for a video edit. Ben needs a lunch quote. Then Mia changes the date. Can the worker finish both jobs without sending the wrong file?
 
-[![同一台 Mac 上的数字员工工作台、计算器和 iMovie。点击观看 2K 全屏实录](docs/late-set.png)](https://raw.githubusercontent.com/octer-ai/skydive_worker/demo/late-set-2k.mp4)
+https://github.com/user-attachments/assets/1747b48d-72d7-4c16-9e68-9cac5db12da8
 
-**[观看完整实录 · 2 分 47 秒 · 2K](https://raw.githubusercontent.com/octer-ai/skydive_worker/demo/late-set-2k.mp4)** · [中英文时间线](docs/DEMO.md) · [工作台截图](docs/workbench.png)
+**[Download the full-quality recording · 2K · 2:47 · 39.5 MB](https://raw.githubusercontent.com/octer-ai/skydive_worker/demo/late-set-2k.mp4)** · [Bilingual timeline](docs/DEMO.md) · [Workbench screenshot](docs/workbench.en.png)
 
-| 时间 | Mac 上发生了什么 |
+| Time | What happens on the Mac |
 | --- | --- |
-| 00:38 | 粗剪刚拼好，Ben 在另一个群里请它剪完片再算餐费。它回复收到，记下第二条待办，回到 iMovie。 |
-| 00:55 | Mia 把活动改到 9 月 19 日。它换上绿色片尾，从头回放。 |
-| 01:47 | 数字员工自进化了，并更新了自己的自进化记忆。 |
-| 02:08 | Mia 改需求的消息下收到一份 MP4。旧版没有发出。 |
-| 02:30 | 它用计算器核对两份报价，告诉 Ben 选 Pine 能省 39.20 美元，预算还剩 30 美元。 |
+| 00:38 | Ben asks for a lunch comparison after the edit. Skydive acknowledges him, adds a second to-do and returns to the edit. |
+| 00:55 | Mia moves the event to September 19. Skydive replaces the old end card, plays the cut through and checks the date. |
+| 01:47 | The digital employee learns from the edit and updates its own Self-Evolving Memory. |
+| 02:08 | Mia gets one MP4 attached to her revised request. The old version never goes out. |
+| 02:30 | After checking both quotes in Calculator, Skydive tells Ben which option saves $39.20 and leaves $30 in the budget. |
 
-<sub>Mac 英文界面，全程原速。飞书收发由本地模拟，演示提供了操作指引。Skydive 实际操作 iMovie 和计算器，回复和记忆保存在演示环境。部分本机信息已遮挡。</sub>
+<sub>One continuous Mac recording. Two simulated chats and guided desktop tasks. Skydive performed the work in iMovie and Calculator. Replies and memory stayed in the demo environment. Local file details are masked.</sub>
 
-## 从记住一次教训，到改进下一次做法
+## How a teammate picks up where they left off
 
-**基础自进化 · 开源版已支持**　实录走到 01:47，Peter 把这次改期的经验写进了「自进化记忆」。下个项目的日期会变，检查方法却能复用。临时改版后，按最新要求核对片尾，回放剪辑点，再确认发出去的是新版。保存后，这条经验会随工作指令同步到 Skydive。
+[Skydive](https://learn.chatgpt.com/docs/features/skydive) can operate a Mac. Its desk puts chats on the left, the conversation in the middle and unfinished work on the right.
 
-**递归自进化 · 计划接入 Octer 云端 RSIaaS**　如果每次都检查了片尾，偶尔还是发错文件，下一次该改哪一步？我们计划让数字员工根据后续任务的结果，反过来检验并改进自己的检查方法。比如，把「回看时间线」补成「发送前打开即将上传的 MP4，核对最后一帧」，再用下一次交付验证这条新经验。目标是让同类错误越来越少。
-
-云端接入将是可选项。当前版本无需连接 Octer 即可使用基础自进化。
-
-## 给 Skydive 一张办公桌
-
-[Skydive](https://learn.chatgpt.com/docs/features/skydive) 已经会操作 Mac。这个项目给它一个收消息、记进度和交付结果的地方。你在手机上发消息，它在那台保持唤醒、已解锁的 Mac 上工作。
-
-| 你在飞书里说 | 它可以怎么做 |
+| On the desk | When a teammate changes the brief |
 | --- | --- |
-| 「把新旧两版首页都截给我。」 | 用同样的窗口宽度打开两个页面，截取指定区域，把两张图发回同一条消息下。 |
-| 「等等，周报只算付费订单。」 | 查看刚收到的更改，在 ToDo 里更新统计口径，再继续手头的表格。群里追加要求时记得再次 @ 它。 |
-| 「上次导出多算了一行，这次别忘了。」 | 核实原因，把「合并多张表时排除重复表头」整理进自进化记忆，下次直接带着这条经验工作。 |
+| **Chat** | A short alert brings Skydive back to the conversation. It can read earlier messages and quotes, ask a question or send files in reply. |
+| **Work queue and log** | Each to-do records who asked, where the work stands and what comes next. The instructions call for a final reply even if a task fails or gets canceled. Once delivery is confirmed, the worker checks it off. |
+| **Self-Evolving Memory** | Skydive can turn a lesson into a reusable check and revise it as it learns more. |
 
-**新消息只带来一句提醒。** 工作台收到私聊或群内明确的 @ 后，告诉 Skydive「你有新的工作消息，请查看工作窗口。」它自己看引用、翻历史、决定是否切换任务。追加消息不能保证立即停止已开始的操作。工作指令要求它成功也回、失败也回，确认最终回复发出后才勾掉待办。会话中断时，工作台不会代它编写结果。
+The queue keeps unfinished work visible. Skydive decides when to switch tasks. A follow-up can arrive too late to stop an action already in progress.
 
-**Mac 上无需常开飞书客户端。** 飞书 CLI 以机器人身份收发消息。工作台使用 AppKit、WebKit 和 SQLite，不需要公网端口、单独的模型 API Key 或常驻的 Codex 进程。
+## Connect your team's chat channels
 
-## 安装
+Skydive uses the workbench as its chat app. Teammates can keep using their own.
 
-工作台支持简体中文和 English。点右上角的语言按钮即可切换，原有消息、草稿和记忆保持原文。
+- **Feishu · Available now.** Direct messages and group @mentions can start a task. Mention the worker again for updates in a group. It can reply to the original message with text, images or files.
+- **WeChat and Slack · Planned.** We want to bring conversations from more channels to the same desk.
 
-**把下面整段复制给目标 Mac 上的 Codex。** [独立安装指南](INSTALL.md) 从一台空白 Mac 写起，包含克隆、依赖、飞书应用、系统授权、编译、启动和原消息验收。
+You maintain the instructions and knowledge base. Skydive maintains its own memory. All three sync to Skydive and are shared across conversations. Keep credentials and personal data out of them.
+
+## Learning a lesson, then improving the lesson
+
+**Self-Evolving Memory · Available today**
+
+At 01:47, Peter saves a lesson from Mia’s last-minute change. The date changes from project to project, but the same checklist applies. Check the end card against the latest brief, replay the cuts and verify which file you’re sending. The workbench syncs that lesson to Skydive alongside your instructions.
+
+**Recursive self-improvement · Planned via Octer’s cloud RSIaaS**
+
+What if the timeline looks right but the wrong file still goes out? We plan to let the worker use later results to test and revise its own advice. For instance, it could learn to open the exact MP4 it’s about to send and check the last frame. On future deliveries, it could track whether that extra check catches more mistakes.
+
+The Octer integration will be optional. Self-Evolving Memory already works without an Octer account.
+
+[Learn more about Octer RSI](https://octer.ai/rsi-lab)
+
+## Install
+
+You'll need macOS 26 or later, access to [Skydive in ChatGPT for Mac](https://learn.chatgpt.com/docs/features/skydive) and a Feishu bot. Keep the Mac awake and unlocked. The worker uses the Feishu CLI, Swift, WebKit and SQLite. It runs without a public webhook, a separate model API key or an always-on Codex process.
+
+Switch between English and Chinese at the top right of Worker Desk. Messages, drafts and memory keep their original text.
+
+**With Codex** — paste this into Codex on the target Mac.
 
 ```text
-请在这台 Mac 上安装并验收 octer-ai/skydive_worker。
-读取 https://raw.githubusercontent.com/octer-ai/skydive_worker/main/INSTALL.md 并按顺序执行。
-先检查已有安装和飞书身份，不覆盖原配置。需要我登录、扫码、授权或在飞书发验收消息时，告诉我当前一步，完成后继续。
-用 --wait-reply 验证本次私聊收到了原消息回复 42。最后报告安装路径、检查结果和未完成项。
+Read https://raw.githubusercontent.com/octer-ai/skydive_worker/main/INSTALL.en.md
+and follow it in order on this Mac. Explain the steps to me in English.
+Check for existing installs and Feishu identity first. Preserve existing settings.
+Pause for my sign-in, permission prompts and the test message, then continue.
+Run scripts/verify.py --wait-reply and verify the bot replied 42 to that exact
+message. Report the install path, checks and any remaining blockers.
 ```
 
-已有可用的 Skydive 和配置好的飞书机器人？可以直接在终端运行。
-
-```bash
-git clone https://github.com/octer-ai/skydive_worker.git
-cd skydive_worker
-bash install.sh --check && bash install.sh
-```
-
-按 [首次授权步骤](INSTALL.md#5-首次授权) 允许辅助功能并同步工作指令，再运行下方命令。它会生成一条专属于本次验收的私聊题，等你发给机器人。
-
-```bash
-/usr/bin/python3 scripts/verify.py --wait-reply
-```
+**By hand** — follow the [step-by-step installation guide](INSTALL.en.md). The final test asks you to send a unique private message, then checks for the reply to that specific message.
 
 > [!IMPORTANT]
-> 需要 macOS 26 或更高版本、能使用 Skydive 的 ChatGPT 桌面端和飞书应用。首次安装默认只有应用所有者能派活。Skydive 可以操作当前 Mac 已登录的应用，建议用独立的 macOS 工作账号。[开放给指定同事或群聊](docs/USAGE.md#使用范围) 前，请确认他们可以使用哪些数据和应用。
+> A fresh install accepts tasks from the app owner only. Use a separate macOS account with access limited to the apps and data needed for the job. Everyone you authorize shares the same desktop, journal and Skydive session. Group requests need an explicit @mention each time.
 
-## 它会记住什么
+## Memory and roadmap
 
-| 工作日志 | 工作指令和知识库 | 自进化记忆 |
-| --- | --- | --- |
-| **这件事做到哪了** | **你希望它怎么做** | **下次怎样少踩一次坑** |
-| 每项工作一条 ToDo，完成后勾选归档。 | 由你维护。写下工作边界、项目简称和资料位置。 | Skydive 可以自行合并、修正已验证的经验。长文只保留摘要、适用场景和文件路径。 |
+The work log tracks open tasks separately from completed work. Instructions and the knowledge base are owner-managed. Self-Evolving Memory holds reusable lessons. The three sections share a 10,000-byte UTF-8 budget, split into 3,000, 3,000 and 4,000 bytes respectively. Use the [English instructions template](WORK_RULES.en.md) as a starting point.
 
-工作指令、知识库和自进化记忆在保存时一起同步到 Skydive。所有会话共享这些内容。请勿写入凭据或私人资料。[了解字节额度、同步与清空记录](docs/USAGE.md#指令与记忆)
+- [x] Feishu messages, replies, attachments, the work log and Self-Evolving Memory
+- [ ] Optional Octer cloud RSIaaS integration for recursive self-improvement
+- [ ] Idle review of completed work to consolidate lessons
+- [ ] WeChat and Slack channels
 
-## 路线图
+## Contribute
 
-- [x] 飞书私聊和群内 @、追问与原消息回复
-- [x] 批量截图、图片与文件发送，工作日志和自进化记忆
-- [ ] **Octer 云端 RSIaaS**　可选接入递归自进化，用后续任务的结果持续改进工作方法
-- [ ] **闲时梦境自进化**　待办清空后回顾工作，合并重复经验，整理过时结论
-- [ ] **微信和 Slack**　从更多聊天工具接收任务，回到原会话交付
+[Report a problem](https://github.com/octer-ai/skydive_worker/issues/new) with a fictional example. Please remove private messages, logs and credentials before sharing. If the project proved useful, consider giving it a star on GitHub.
 
-## 参与开发
-
-如果它帮你省下了回到电脑前处理事情的时间，欢迎点个 Star。也欢迎分享你交给它的第一件事，尤其是没做成的那件。
-
-欢迎提交 [Issue](https://github.com/octer-ai/skydive_worker/issues) 或 Pull Request。请用虚构会话复现问题，别把运行目录、聊天原文或私人截图带进仓库。提交前运行 `/usr/bin/python3 -m unittest -v`。[代码结构与运维](docs/USAGE.md#运维与开发)
-
-[MIT License](LICENSE) · 社区独立项目，与 OpenAI 和飞书没有隶属关系。
+Independent MIT-licensed project. Unaffiliated with OpenAI or Feishu.
