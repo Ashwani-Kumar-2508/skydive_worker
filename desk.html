@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>数字员工工作台</title>
+<style>
+:root{--ink:#1d2d37;--sub:#556877;--line:#dde4e8;--accent:#006d65;--mist:#e0f2ee;--paper:#f5f8f9;--warm:#946023}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:14px/1.5 -apple-system,"PingFang SC",sans-serif;caret-color:var(--accent);display:grid;grid-template-rows:62px minmax(0,1fr);height:100vh}
+main{display:grid;grid-template-columns:clamp(210px,22%,320px) minmax(400px,1fr) clamp(246px,26%,430px)}
+button,textarea{font:inherit;color:inherit;border:none;background:none}
+button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 9px;border-radius:7px;min-height:30px;flex-shrink:0}
+button:hover{background:#eaf0f3}
+button:disabled{opacity:.48;cursor:default}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+textarea{resize:none;display:block;width:100%;padding:10px;line-height:1.7}
+textarea::placeholder{color:#627380}
+textarea:focus-visible{outline:none}
+::selection{background:#b8e8dd}
+[hidden]{display:none!important}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;flex-shrink:0}
+header,.row,.heading,footer{display:flex;align-items:center;gap:10px}
+header{border-bottom:1px solid var(--line);padding:0 20px;gap:15px}
+h1,h2,p{margin:0}h1{font-size:17px;font-weight:630}h2{font-size:15px;font-weight:600}
+.push{margin-left:auto} .cut{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+small,.sub,time,.mini{color:var(--sub);font-size:12px}
+time{font-variant-numeric:tabular-nums;white-space:nowrap}
+.brand{width:34px;height:34px;color:white;background:var(--accent);border-radius:10px;display:grid;place-items:center}
+.brand svg{height:26px;width:26px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:100%;margin-right:6px;background:#138359}
+.warn{color:#915407}.warn .dot{background:#c8862f}
+nav,section,aside{min-width:0;display:flex;flex-direction:column;min-height:0}
+nav{background:var(--paper);border-right:1px solid var(--line)}
+aside{border-left:1px solid var(--line);background:#fcfcf9}
+.heading{padding:0 18px;min-height:52px;border-bottom:1px solid var(--line)}
+nav .heading{border:none}#rooms{padding:0 9px;overflow:auto}
+#clearHistory{margin:auto 10px 10px;justify-content:flex-start;min-height:38px;font-size:13px;color:var(--sub)}
+#clearHistory:enabled:hover{color:#a22d27;background:#faeae8}
+#clearDialog{width:min(418px,86vw)}
+#clearDialog h2{font-size:17px}
+#clearDialog p{margin-top:10px;line-height:1.65}
+#clearDialog .row{justify-content:flex-end;margin-top:20px}
+#clearConfirm{background:#af332d;color:white;padding:7px 15px}
+#clearConfirm:hover{background:#90251f}
+.room{display:flex;gap:10px;width:100%;padding:13px 10px;text-align:left;margin-bottom:3px;border-radius:9px}
+.room.active{background:#d9eee9}.room.active b{color:#005850}
+.room b{font-size:14px;font-weight:560}
+.room .info{min-width:0;flex:1;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.room .row{gap:5px;min-width:0}.room .row time{flex-shrink:0}
+.face{width:37px;height:37px;flex-shrink:0;background:#dfebf8;color:#345a7d;display:grid;place-items:center;font-size:15px;font-weight:550;border-radius:50%}
+.group{border-radius:11px;background:#eee7fa;color:#715491}
+.badge{background:var(--accent);border-radius:14px;min-width:18px;line-height:18px;text-align:center;color:white;font-size:11px;padding:0 5px}
+#stream{overflow:auto;flex:1;padding:16px 20px 8px;overflow-anchor:none}
+.messageText{user-select:text;-webkit-user-select:text;cursor:text}
+#stream button,.meta,.commands{-webkit-user-select:none;user-select:none}
+.copy{font-size:12px;padding:1px 5px;min-height:22px;color:var(--sub)}
+.copy:hover{color:var(--accent);background:var(--mist)}
+.msg{margin-bottom:19px;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.meta{gap:8px;color:var(--sub);font-size:12px;max-width:100%}
+.meta strong{font-weight:550;color:var(--ink)}
+.msg.mine{align-items:flex-end}
+.bubble{background:#f0f3f6;padding:10px 14px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:91%;border-radius:3px 13px 13px 13px;font-size:15px;line-height:1.6}
+.mine .bubble{background:var(--mist);border-radius:13px 3px 13px 13px}
+.bubble button{background:#ffffffa0;max-width:100%;word-break:break-all;text-align:left}
+.bubble button:hover{background:white}
+.quote{display:block;margin-bottom:6px;color:var(--sub);font-size:12px}
+.commands{gap:4px;color:var(--accent);font-size:13px}
+.commands button{min-height:26px;padding:2px 8px}
+.commands button:first-child{font-weight:550}
+.pending{color:var(--warm);font-size:12px;font-weight:550;flex-shrink:0}
+#composer{flex-shrink:0;margin:10px 16px 16px;border:1px solid #cdd7dd;border-radius:12px;overflow:hidden;box-shadow:0 2px 5px #233c4910}
+#composer:focus-within{border-color:var(--accent)}
+#to{padding:8px 12px;background:var(--paper);font-size:12px;color:var(--sub)}
+#compose{padding:10px 14px;height:82px}
+footer{gap:4px;padding:4px 8px 9px}
+footer button{font-size:13px;color:var(--sub)}
+.primary{padding:7px 16px;background:var(--accent);color:white;font-weight:550;font-size:14px}
+.primary:hover{background:#005951}
+.primary:disabled{background:#829298}
+#picked{margin:0 10px 6px;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;max-height:106px;overflow:auto}
+.attachment{display:flex;align-items:center;gap:6px;min-width:0;padding:5px 6px;background:var(--paper);border-radius:7px;font-size:12px}
+.attachment img,.attachment>svg{flex:none;width:38px;height:38px;border-radius:4px;object-fit:contain}
+.attachment>svg{padding:8px;background:#e7f1f1;color:var(--accent)}
+.attachment button{font-size:18px;color:var(--sub);min-height:24px;padding:1px 6px}
+.attachment button:hover{color:#9a352e;background:#fbe8e6}
+#logTabs{margin:12px 14px 8px;background:#edf1f2;flex:none}
+#logTabs button{flex:1;font-size:13px}
+#journal{min-height:0;flex:1;overflow:auto;padding:0 14px 14px}
+#entries:empty::after{display:block;content:'暂无待办';padding:24px 0;text-align:center;color:var(--sub);font-size:13px}
+#entries.done:empty::after{content:'暂无已完成的工作'}
+.task{display:flex;align-items:flex-start;gap:8px;padding:11px 3px;border-bottom:1px solid #e5eaeb}
+.task input{accent-color:var(--accent);width:17px;height:17px;flex:none;margin:4px 0 0;cursor:pointer}
+.task textarea,.task p{flex:1;min-width:0;font:inherit;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.task textarea{padding:0 3px;border-radius:4px;background:transparent;overflow:hidden}
+.task textarea:focus{background:white;box-shadow:0 0 0 2px #8bbcb4}
+.task p{color:#52616b;padding:0 3px}
+#addTask{color:var(--accent);width:100%;justify-content:flex-start;padding:8px 4px;gap:9px;margin-top:5px}
+#addTask::before{content:'+';font-size:19px;width:17px}
+#saved{font-size:12px;color:var(--sub)}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;color:var(--sub);gap:10px;min-height:80%;padding:16px;line-height:1.7}
+.empty svg{width:42px;height:42px;color:#61908c;stroke-width:1.2}
+.empty strong{color:var(--ink);font-size:16px}
+dialog{color:inherit;width:min(720px,85vw);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px #0c182533;padding:22px}
+dialog::backdrop{background:#18293245}
+.tabs{display:flex;padding:3px;background:var(--paper);border-radius:9px}
+.tabs button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #193a4726;color:var(--accent);font-weight:600}
+#preferences .sub{margin:12px 0 0}
+#preferences .editor{border:1px solid #bdcbd1;border-radius:9px;margin:14px 0;height:clamp(170px,40vh,380px);padding:14px}
+#preferences .editor:focus{border-color:var(--accent)}
+#usage{white-space:nowrap;font-variant-numeric:tabular-nums}
+#accounts{margin-bottom:12px}
+#passwords{color:var(--accent);padding:0 5px;min-height:24px}
+#preferences .foot{flex-wrap:wrap}
+#err{min-width:100px;font-size:13px}
+#preview{max-width:100%;max-height:68vh;object-fit:contain;display:block;margin:12px auto}
+#alert{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);border-radius:9px;background:#283c48;color:white;padding:12px 18px;max-width:75%;box-shadow:0 3px 12px #14334224}
+#err{color:#944121;flex:1}.highlight{animation:mark 1.7s ease-out}
+@keyframes mark{from{background:#ffecc0}to{background:transparent}}
+@media(max-width:990px){.heading{padding:0 12px}header{gap:10px;padding:0 14px}#stream{padding:14px}#composer{margin:9px}.room{gap:7px;padding-inline:7px}}
+</style>
+<header>
+<div class="brand"><svg viewBox="0 0 28 28"><path d="M4 14a10 10 0 1 1 5 8.66L4 24l1.3-5"/><path d="M9 14l3 3 7-7" stroke-width="2.4"/></svg></div>
+<h1 id="name" class="cut">数字员工工作台</h1>
+<span class="push sub" id="feishu"></span><span id="sky" class="sub"></span>
+<button id="settings" data-icon="settings">指令与记忆</button>
+</header>
+<main>
+<nav><div class="heading"><h2>会话</h2><span class="push sub" id="total"></span></div><div id="rooms"></div>
+<button id="clearHistory" data-icon="trash" disabled>清空聊天记录</button></nav>
+<section>
+<div class="heading"><h2 id="title" class="cut">消息</h2><button id="history" class="push mini" data-icon="history" hidden>查看历史</button></div>
+<div id="stream" aria-label="聊天记录" tabindex="0"></div>
+<div id="composer" hidden>
+<div id="to" class="cut"></div>
+<textarea id="compose" maxlength="4000" placeholder="输入回复，⌘ Enter 发送" aria-label="输入回复"></textarea>
+<input id="picker" type="file" multiple hidden>
+<div id="picked" role="list" aria-label="待发送的图片和附件" hidden></div>
+<footer><button id="image" data-icon="image">图片</button><button id="file" data-icon="clip">附件</button>
+<button id="send" class="primary push" data-icon="send">发送</button></footer>
+</div>
+</section>
+<aside><div class="heading"><span data-icon="note"></span><h2>工作日志</h2><span class="push" id="saved">自动保存</span></div>
+<div id="logTabs" class="tabs" role="group" aria-label="工作日志">
+<button id="todoTab" aria-pressed="true" aria-controls="entries">ToDo</button>
+<button id="doneTab" aria-pressed="false" aria-controls="entries">已完成</button></div>
+<div id="journal"><div id="entries" role="list" aria-label="ToDo"></div>
+<button id="addTask" disabled>添加待办</button></div></aside>
+</main>
+<dialog id="clearDialog" aria-labelledby="clearTitle" aria-describedby="clearSummary clearPending clearNote">
+<h2 id="clearTitle">清空所有会话的本地记录？</h2>
+<p id="clearSummary"></p>
+<p id="clearPending" class="warn" hidden></p>
+<p id="clearNote" class="sub">工作台无法恢复清空的消息。飞书原消息、会话列表、工作日志和记忆会保留。</p>
+<div class="row"><button id="clearCancel" autofocus>取消</button><button id="clearConfirm">确认清空</button></div>
+</dialog>
+<dialog id="preferences" aria-label="指令与记忆">
+<div class="row">
+<div class="tabs" role="group" aria-label="编辑内容">
+<button id="ruleTab" aria-controls="rules" aria-pressed="true">工作指令</button>
+<button id="memoryTab" aria-controls="memory" aria-pressed="false">知识库</button>
+<button id="evolutionTab" aria-controls="evolution" aria-pressed="false">自进化记忆</button>
+</div><button class="push" id="cancel">关闭</button></div>
+<p class="sub" id="editorHint"></p>
+<textarea id="rules" class="editor" aria-label="工作指令" spellcheck="false"></textarea>
+<textarea id="memory" class="editor" aria-label="知识库" spellcheck="false" placeholder="记录公司背景、项目简称、仓库位置、账号用途等。&#10;&#10;例如，官网项目使用已登录的团队 GitHub 账号。" hidden></textarea>
+<textarea id="evolution" class="editor" aria-label="自进化记忆" spellcheck="false" placeholder="记录值得复用的经验，写明适用场景、遇到的问题、有效做法和验证方法。&#10;&#10;更新已有条目时，保留其他有效经验。" hidden></textarea>
+<div class="row" id="accounts" hidden><span class="mini">账号密码请保存在系统中，知识库里只写账号别名。</span><button id="passwords" class="push">打开「密码」</button></div>
+<div class="row foot"><span id="err" role="status"></span><small id="usage"></small>
+<button id="save" class="primary">保存并同步</button></div></dialog>
+<dialog id="viewer"><div class="row"><h2 class="cut" id="filename"></h2><button id="close" class="push">关闭</button></div><img id="preview" alt="图片预览"><button id="download" class="primary">另存为</button></dialog>
+<div id="alert" role="alert" hidden></div>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const paths={
+ trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7',
+ settings:'M10 3h4l.6 2.2 2 .95 2-.9 2.1 3.6-1.7 1.5v3.3l1.7 1.5-2.1 3.6-2-.9-2 .95L14 21h-4l-.6-2.2-2-.95-2 .9-2.1-3.6 1.7-1.5v-3.3l-1.7-1.5 2.1-3.6 2 .9 2-.95z M15.2 12a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 1 1 6.4 0',
+ note:'M5 3h14v18H5zM3 7h4M3 12h4M3 17h4M10 9h5M10 13h4',
+ send:'M3 10 21 3l-7 18-3-8-8-3zM11 13 21 3',
+ clip:'M20 11 11 20A6 6 0 0 1 3 12l10-10a4 4 0 0 1 6 6L9 18a2 2 0 0 1-3-3l9-9',
+ image:'M4 4h16v16H4zM4 16l5-5 4 4 2-2 5 5M16 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
+ history:'M3 5v5h5M3 10a9 9 0 1 1 2 8 M12 7v5l3 2',
+ chat:'M4 4h16v13H9l-5 4zM8 9h8M8 13h5',
+ group:'M14 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M3 19q0-5 7-5t7 5M17 5q5 3 0 6M18 14q4 1 4 5'
+}
+function icon(name){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ svg.setAttribute('viewBox','0 0 24 24')
+ svg.setAttribute('aria-hidden','true')
+ const p=document.createElementNS(svg.namespaceURI,'path')
+ p.setAttribute('d',paths[name]);svg.append(p);return svg
+}
+document.querySelectorAll('[data-icon]').forEach(e=>e.prepend(icon(e.dataset.icon)))
+function node(tag,cls,text){
+ const e=document.createElement(tag);e.className=cls
+ if(text!=null)e.textContent=text
+ return e
+}
+function button(text,fn,cls=''){
+ const e=node('button',cls,text);e.onclick=fn;return e
+}
+let seq=0, timer
+const calls=new Map()
+function rpc(op,args={}){
+ return new Promise((resolve,reject)=>{
+  const id=++seq;calls.set(id,{resolve,reject})
+  window.webkit.messageHandlers.desk.postMessage({...args,op,id})
+ })
+}
+window.receive=packet=>{
+ const c=calls.get(packet.id);if(!c)return
+ calls.delete(packet.id)
+ if(packet.error)c.reject(Error(packet.error));else c.resolve(packet.value)
+}
+function toast(text){
+ $('alert').textContent=text;$('alert').hidden=false
+ clearTimeout(timer);timer=setTimeout(()=>$('alert').hidden=true,5500)
+}
+function clock(t){
+ if(!t)return ''
+ const d=new Date(t),today=d.toDateString()===new Date().toDateString()
+ return (today?'':(d.getMonth()+1)+'/'+d.getDate()+' ')+d.toTimeString().slice(0,5)
+}
+const drafts=new Map()
+let chat='',count=50,state,inflight=false,lastRooms,lastMessages
+let clearToken=null,clearing=false,historyRevision=0
+function draft(){
+ if(!drafts.has(chat))drafts.set(chat,{mid:'',text:'',files:[]})
+ return drafts.get(chat)
+}
+function change(id){
+ if(id===chat)return
+ chat=id;count=50;lastRooms=lastMessages=null
+ $('stream').replaceChildren();$('composer').hidden=true
+ $('compose').value=draft().text
+ refresh()
+}
+function drawRooms(s){
+ const signature=JSON.stringify([chat,s.rooms])
+ if(signature===lastRooms)return
+ lastRooms=signature
+ const list=$('rooms');list.replaceChildren()
+ const unread=s.rooms.reduce((n,r)=>n+(r.unread||0),0)
+ $('total').textContent=unread?unread+' 条待处理':''
+ for(const r of s.rooms){
+  const b=button('',()=>change(r.chat),'room'+(chat===r.chat?' active':''))
+  const avatar=node('div','face')
+  if(r.kind==='group'){avatar.classList.add('group');avatar.append(icon('group'))}
+  else avatar.textContent=Array.from(r.title)[0]
+  const info=node('div','info'),top=node('div','row'),bottom=node('div','row')
+  top.append(node('b','cut',r.title),node('time','push',clock(r.stamp)))
+  bottom.append(node('span','sub cut',r.preview||(r.more?'查看历史消息':'暂无消息')))
+  if(r.unread)bottom.append(node('span','badge push',r.unread))
+  info.append(top,bottom);b.append(avatar,info);list.append(b)
+ }
+ if(!s.rooms.length)list.append(node('p','empty','暂无会话'))
+}
+function choose(m){
+ const d=draft()
+ if(d.sending)return
+ if(d.mid!==m.mid)resetKeys(d)
+ d.mid=m.mid;d.selected=true
+ composer();$('compose').focus()
+}
+function composer(){
+ const d=draft(),m=state.messages.find(i=>i.mid===d.mid)
+ $('composer').hidden=!m
+ if(!m){$('to').textContent='';$('picked').replaceChildren();return}
+ $('to').textContent='回复 '+m.author+' · '+m.text
+ $('send').disabled=!!d.sending||(!d.files.length&&!d.text.trim())
+ $('send').lastChild.textContent=d.sending?'发送中 '+d.progress:d.files.length?'发送 ('+d.files.length+')':'发送'
+ for(const key of ['image','file','compose'])$(key).disabled=!!d.sending
+ const picked=$('picked')
+ picked.hidden=!d.files.length
+ picked.replaceChildren()
+ for(const item of d.files){
+  const chip=node('div','attachment'),name=item.filename
+  chip.setAttribute('role','listitem')
+  chip.title=name
+  if(item.preview){
+   const img=node('img','');img.loading='lazy';img.src=item.preview;img.alt='';chip.append(img)
+  }else chip.append(icon('clip'))
+  const remove=button('×',()=>{
+   if(d.sending)return
+   discard(d,item)
+   composer()
+  },'push')
+  remove.setAttribute('aria-label','移除 '+name)
+  remove.disabled=!!d.sending
+  chip.append(node('span','cut',name),remove)
+  picked.append(chip)
+ }
+}
+async function copyText(text){
+ await rpc('copy',{text})
+ toast('已复制')
+ clearTimeout(timer);timer=setTimeout(()=>$('alert').hidden=true,1300)
+}
+// Scope the shortcut to chat text. Editable fields retain native shortcuts.
+$('stream').addEventListener('keydown',e=>{
+ if(!e.metaKey||e.altKey||e.shiftKey||e.key.toLowerCase()!=='c')return
+ const selection=window.getSelection()
+ if(selection.isCollapsed||!$('stream').contains(selection.anchorNode))return
+ e.preventDefault()
+ copyText(selection.toString())
+})
+function drawMessages(s){
+ const r=s.rooms.find(i=>i.chat===chat)
+ $('title').textContent=r?r.title:'消息'
+ $('history').hidden=!r||(!r.more&&!s.more)
+ $('history').lastChild.textContent=s.more||count>50?'更早消息':'查看历史'
+ const signature=JSON.stringify([s.chat,r?.more,s.messages])
+ if(signature===lastMessages)return
+ const stream=$('stream'),bottom=!lastMessages||stream.scrollHeight-stream.scrollTop-stream.clientHeight<55
+ lastMessages=signature
+ // Keep text nodes mounted across polls, including late author and delivery updates.
+ const visible=new Set(s.messages.map(m=>'msg-'+m.mid))
+ for(const row of [...stream.children])if(!visible.has(row.id))row.remove()
+ let cursor=stream.firstElementChild
+ if(!s.messages.length){
+  const e=node('div','empty');e.append(icon('chat'),node('strong','',r?'暂无消息':'等待飞书消息'),
+   node('span','',r?.more?'点击「查看历史」读取飞书记录。':'新消息会显示在这里。'))
+  stream.append(e)
+ }
+ for(const m of s.messages){
+  const id='msg-'+m.mid
+  const item=$(id)||node('article','msg'+(m.own?' mine':''))
+  item.id=id
+  if(item!==cursor)stream.insertBefore(item,cursor)
+  cursor=item.nextElementSibling
+  const key=JSON.stringify(m)
+  if(item.messageKey===key)continue
+  item.messageKey=key
+  const meta=node('div','row meta')
+  meta.append(node('strong','cut',m.author),node('time','',clock(m.stamp)))
+  if(m.notice&&!m.handled)meta.append(node('span','pending',m.notice==='uncertain'?'待处理 · 提醒未确认':'待处理'))
+  const oldText=item.querySelector('.messageText')
+  const bubble=node('div','bubble')
+  if(m.parent)bubble.append(button('↳ '+(m.quoted||'查看引用原文'),()=>jump(m.parent),'quote cut'))
+  if(['image','file'].includes(m.kind)){
+   const b=button(m.kind==='image'?'查看图片':m.text,()=>openMedia(m))
+   b.prepend(icon(m.kind==='image'?'image':'clip'));bubble.append(b)
+  }else{
+   bubble.append(node('span','messageText',m.text))
+   if(m.text)meta.append(button('复制',()=>copyText(m.text),'copy'))
+  }
+  if(oldText&&oldText.textContent===m.text&&bubble.querySelector('.messageText')){
+   const current=item.querySelector('.bubble')
+   item.querySelector('.meta').replaceWith(meta)
+   item.querySelector('.commands')?.remove()
+   const quote=bubble.querySelector('.quote')
+   current.querySelector('.quote')?.remove()
+   if(quote)current.prepend(quote)
+  }else item.replaceChildren(meta,bubble)
+  if(m.canreply){
+   const actions=node('div','row commands')
+   actions.append(button('回复',()=>choose(m)))
+   item.append(actions)
+  }
+ }
+ if(s.more&&r?.unread>s.messages.filter(m=>m.notice&&!m.handled).length&&count<5000){
+  count+=50
+ }
+ const d=draft()
+ if(!d.selected&&!d.sending&&!d.text&&!d.files.length){
+  const eligible=s.messages.filter(m=>m.canreply)
+  if(r?.kind==='p2p'||eligible.length===1)d.mid=eligible.at(-1)?.mid||''
+ }
+ composer()
+ if(bottom&&(window.getSelection().isCollapsed||!stream.contains(window.getSelection().anchorNode)))stream.scrollTop=stream.scrollHeight
+}
+function status(el,ok,text){
+ el.classList.toggle('warn',!ok);el.replaceChildren(node('i','dot'),text)
+}
+async function refresh(){
+ if(inflight||clearing)return
+ inflight=true
+ const revision=historyRevision
+ try{
+  const s=await rpc('state',{chat,count})
+  if(s.chat!==chat||revision!==historyRevision)return
+  if(!chat&&s.rooms.length){change(s.rooms[0].chat);return}
+  state=s;$('name').textContent=s.name
+  const online=s.status.feishu==='listening'
+  status($('feishu'),online,online?'飞书已连接':'飞书连接中')
+  const k=s.status.skydive
+  const labels={ready:'已就绪',busy:'工作中',draft:'有未发送草稿',closed:'未打开',accessibility:'缺少辅助功能权限',window:'请展开输入框',focus:'请检查输入框'}
+  status($('sky'),s.synced&&['ready','busy'].includes(k),!s.synced?'请同步工作指令':'Skydive '+(labels[k]||'待检查'))
+  drawRooms(s);drawMessages(s)
+  $('clearHistory').disabled=!s.rooms.some(r=>r.stamp!=null)
+ }catch(e){toast(e.message)}
+ finally{inflight=false}
+}
+$('clearHistory').onclick=async()=>{
+ if([...drafts.values()].some(d=>d.sending))return toast('请等待消息发送完成。')
+ if($('history').disabled)return toast('请等待历史消息加载完成。')
+ $('clearHistory').disabled=true
+ const preview=await rpc('preview_clear')
+ if(!preview.count)return toast('暂无本地聊天记录')
+ clearToken=preview.token
+ $('clearSummary').textContent='将删除 '+preview.count+' 条本地消息。此操作无法撤销，确认期间收到的新消息会保留。'
+ $('clearPending').hidden=!preview.pending
+ $('clearPending').textContent=preview.pending?'包含 '+preview.pending+' 条待处理消息，清空后将不再提醒。已开始的工作不会停止。':''
+ $('clearDialog').showModal()
+}
+$('clearCancel').onclick=()=>$('clearDialog').close()
+$('clearDialog').oncancel=e=>{if(clearing)e.preventDefault()}
+$('clearDialog').onclose=()=>{clearToken=null}
+$('clearConfirm').onclick=async()=>{
+ if(clearing||!clearToken)return
+ clearing=true
+ historyRevision++
+ $('clearCancel').disabled=$('clearConfirm').disabled=true
+ try{
+  const deleted=await rpc('clear_history',{token:clearToken})
+  for(const d of drafts.values()){d.mid='';d.selected=false;resetKeys(d)}
+  $('picked').replaceChildren()
+  count=50;lastRooms=lastMessages=null
+  $('stream').replaceChildren();$('composer').hidden=true
+  $('preview').removeAttribute('src');$('download').onclick=null;$('filename').textContent=''
+  toast('已清空 '+deleted+' 条本地聊天记录')
+ }catch(e){toast(e.message)}
+ finally{
+  clearing=false
+  $('clearCancel').disabled=$('clearConfirm').disabled=false
+  $('clearDialog').close()
+  await refresh()
+ }
+}
+async function history(parent=''){
+ const id=chat,stream=$('stream'),height=stream.scrollHeight,top=stream.scrollTop
+ $('history').disabled=true
+ try{
+  if(parent||!state.more)await rpc('history',{chat,parent})
+  if(id!==chat)return
+  count+=50;await refresh()
+  if(id===chat)stream.scrollTop=top+stream.scrollHeight-height
+ }catch(e){toast(e.message)}
+ finally{$('history').disabled=false}
+}
+$('history').onclick=()=>history()
+$('stream').addEventListener('wheel',e=>{
+ if(e.deltaY<0&&$('stream').scrollTop<=0&&!$('history').hidden&&!$('history').disabled&&state?.messages.length){
+  history()
+ }
+})
+async function jump(mid){
+ const id='msg-'+mid
+ if(!$(id)){count=Math.max(count,500);await history(mid)}
+ if(!$(id))return toast('暂时无法查看这条引用。')
+ $(id).scrollIntoView({block:'center'});$(id).classList.add('highlight')
+ setTimeout(()=>$(id)?.classList.remove('highlight'),1800)
+}
+// Work-log rows save independently. Completed text only loads on its own tab.
+let showingDone=false,logBusy=false
+const entries=$('entries'),tasks=new Set()
+function fitTask(field){
+ field.style.height='auto'
+ field.style.height=field.scrollHeight+'px'
+}
+new ResizeObserver(()=>{
+ for(const field of entries.querySelectorAll('textarea'))fitTask(field)
+}).observe($('journal'))
+function logStatus(){
+ const rows=[...tasks]
+ $('saved').textContent=rows.some(t=>t.error)?'未保存':
+  rows.some(t=>t.pending||t.timer)?'保存中…':'已自动保存'
+}
+function saveTask(t){
+ clearTimeout(t.timer);t.timer=null
+ if(t.pending)return t.pending
+ if(!t.error&&t.body===t.field.value&&t.done===t.box.checked)return
+ t.error=false
+ t.pending=(async()=>{
+  while(t.field.value.trim()&&(t.body!==t.field.value||t.done!==t.box.checked)){
+   const body=t.field.value,done=t.box.checked
+   t.version=await rpc('journal_save',{task:t.id,version:t.version,body,done})
+   t.body=body;t.done=done
+  }
+ })().catch(e=>{
+  t.error=true;t.box.checked=t.done
+  toast(e.message)
+ }).finally(()=>{t.pending=null;logStatus()})
+ logStatus()
+ return t.pending
+}
+function removeTask(t){
+ tasks.delete(t);t.row.remove();logStatus()
+}
+function taskRow(data){
+ const row=node('div','task'),box=node('input','')
+ row.setAttribute('role','listitem')
+ box.type='checkbox';box.checked=showingDone
+ const field=node(showingDone?'p':'textarea','')
+ const t={...data,row,box,field,done:showingDone}
+ tasks.add(t)
+ function label(){
+  box.setAttribute('aria-label',(t.done?'移回 ToDo ':'标记完成 ')+field.value.trim().slice(0,46))
+  box.disabled=!field.value.trim()
+ }
+ field.value=data.body
+ if(showingDone)field.textContent=data.body
+ else{
+  field.rows=1;field.spellcheck=false
+  field.placeholder='发起人、会话、任务和进度'
+  field.setAttribute('aria-label','待办内容')
+  field.oninput=()=>{
+   fitTask(field);label()
+   clearTimeout(t.timer)
+   t.timer=setTimeout(()=>saveTask(t),320)
+   logStatus()
+  }
+  field.onblur=async()=>{
+   await saveTask(t)
+   if(!field.value.trim()&&!t.error){
+    if(!t.version)removeTask(t)
+    else{field.value=t.body;fitTask(field);label()}
+   }
+  }
+ }
+ label()
+ box.onchange=async()=>{
+  box.disabled=true
+  if(!showingDone)field.readOnly=true
+  await saveTask(t)
+  if(t.done!==showingDone)removeTask(t)
+  else{box.disabled=false;field.readOnly=false}
+ }
+ row.append(box,field);entries.append(row)
+ if(!showingDone)fitTask(field)
+ return field
+}
+async function showJournal(done){
+ if(logBusy)return
+ logBusy=true
+ $('journal').inert=true
+ try{
+  await Promise.all([...tasks].map(saveTask))
+  if([...tasks].some(t=>t.error))return
+  const items=await rpc('journal_list',{done})
+  showingDone=done
+  $('todoTab').setAttribute('aria-pressed',String(!done))
+  $('doneTab').setAttribute('aria-pressed',String(done))
+  $('addTask').hidden=done;$('addTask').disabled=false
+  entries.setAttribute('aria-label',done?'已完成':'ToDo')
+  entries.classList.toggle('done',done)
+  tasks.clear();entries.replaceChildren()
+  for(const data of items)taskRow(data)
+  $('journal').scrollTop=0
+  logStatus()
+ }catch(e){toast(e.message)}
+ finally{logBusy=false;$('journal').inert=false}
+}
+$('todoTab').onclick=()=>showJournal(false)
+$('doneTab').onclick=()=>showJournal(true)
+$('addTask').onclick=()=>{
+ const field=taskRow({id:randomKey(),body:'',version:0})
+ field.focus();field.scrollIntoView({block:'nearest'})
+}
+showJournal(false)
+let preferences, syncing=false, activeEditor='rules'
+const editors={rules:'ruleTab',memory:'memoryTab',evolution:'evolutionTab'}
+function editSection(name){
+ activeEditor=name
+ for(const [field,tab] of Object.entries(editors)){
+  $(tab).setAttribute('aria-pressed',String(field===name))
+  $(field).hidden=field!==name
+ }
+ $('accounts').hidden=name!=='memory'
+ const automatic=!preferences.migrating&&name==='evolution'
+ $('editorHint').textContent=automatic
+  ?'保存后与工作指令、知识库一起同步到 Skydive。精简后仍放不下的经验，可注明适用场景并引用本机 Markdown 文件。'
+  :'由本人维护，保存时需验证身份。三项一起同步到 Skydive。'+(name==='rules'?'额度含分隔标题和换行预留的 '+preferences.overhead+' 字节。':'')
+ if(preferences.migrating)$('editorHint').textContent='升级后，原本仅存本机的自进化记忆也会同步至 Skydive。请核对三个标签，移除隐私内容后由本人验证并保存全部。'
+ $('save').textContent=preferences.migrating?'保存并同步全部':automatic?'保存记忆':'保存并同步'
+ usage()
+ $(name).focus()
+}
+const encoder=new TextEncoder()
+function usage(){
+ const {budgets,overhead}=preferences
+ const bytes=name=>encoder.encode($(name).value.trim()).length+(name==='rules'?overhead:0)
+ const automatic=!preferences.migrating&&activeEditor==='evolution'
+ const fields=preferences.migrating?Object.keys(editors):automatic?['evolution']:['rules','memory']
+ const invalid=fields.find(name=>bytes(name)>budgets[name])
+ const error=invalid ? $(editors[invalid]).textContent+'超出 '+(bytes(invalid)-budgets[invalid])+' 字节'
+  :!automatic&&!$('rules').value.trim()?'工作指令不能为空':''
+ $('usage').textContent=bytes(activeEditor)+' / '+budgets[activeEditor]+' 字节'
+ $('usage').classList.toggle('warn',invalid===activeEditor)
+ $('err').textContent=error
+ $('save').disabled=syncing||!!error||(automatic&&$('evolution').value.trim()===preferences.evolution.body)
+}
+for(const [field,tab] of Object.entries(editors)){
+ $(field).oninput=usage
+ $(tab).onclick=()=>editSection(field)
+}
+$('passwords').onclick=async()=>{
+ try{await rpc('passwords')}catch(e){$('err').textContent=e.message}
+}
+$('settings').onclick=async()=>{
+ preferences=await rpc('rules')
+ $('rules').value=preferences.value
+ $('memory').value=preferences.memory
+ $('evolution').value=preferences.evolution.body
+ $('preferences').showModal()
+ editSection('rules')
+}
+$('preferences').oncancel=e=>{if(syncing)e.preventDefault()}
+$('preferences').onclose=()=>{
+ for(const name of Object.keys(editors))$(name).value=''
+ preferences=null
+}
+$('cancel').onclick=()=>$('preferences').close()
+function freezePreferences(busy){
+ syncing=busy
+ for(const id of [...Object.keys(editors),...Object.values(editors),'save','cancel','passwords'])$(id).disabled=busy
+}
+$('save').onclick=async()=>{
+ if(syncing)return
+ const automatic=!preferences.migrating&&activeEditor==='evolution'
+ const anotherDraft=preferences.migrating?false:automatic
+  ? $('rules').value!==preferences.value||$('memory').value!==preferences.memory
+  : $('evolution').value!==preferences.evolution.body
+ freezePreferences(true)
+ $('err').textContent=automatic?'正在同步到 Skydive 并核对…':'请在 Mac 上验证身份以同步…'
+ try{
+  if(automatic){
+   const body=$('evolution').value.trim()
+   const version=await rpc('save_evolution',{body,version:preferences.evolution.version})
+   preferences.evolution={body,version}
+  }else{
+   const request={value:$('rules').value,memory:$('memory').value,revision:preferences.revision}
+   if(preferences.migrating)request.migration={body:$('evolution').value,version:preferences.evolution.version}
+   await rpc('save',request)
+   if(anotherDraft)preferences=await rpc('rules')
+  }
+  if(anotherDraft){
+   freezePreferences(false)
+   editSection(automatic?($('rules').value!==preferences.value?'rules':'memory'):'evolution')
+   $('err').textContent='上一项已保存，当前草稿尚未保存。'
+  }else{
+   $('preferences').close()
+   toast(automatic?'自进化记忆已同步并核对':'三项内容已同步并核对')
+  }
+ }catch(e){$('err').textContent=e.message}
+ finally{if(syncing)freezePreferences(false)}
+}
+$('compose').oninput=()=>{
+ const d=draft();d.text=$('compose').value;d.key=null
+ $('send').disabled=!!d.sending||(!d.text.trim()&&!d.files.length)
+}
+$('compose').onkeydown=e=>{if(e.metaKey&&e.key==='Enter'&&!e.isComposing)$('send').click()}
+function resetKeys(d){
+ d.key=null
+ for(const item of d.files)item.key=null
+}
+function discard(d,item){
+ const i=d.files.indexOf(item)
+ if(i<0)return
+ if(item.preview)URL.revokeObjectURL(item.preview)
+ d.files.splice(i,1)
+}
+function attach(d,files,requested){
+ if(d.sending||!d.mid||clearing)return
+ const skipped=[]
+ for(const file of files){
+  const image=/^image\/(png|jpeg|gif|webp)$/i.test(file.type)
+  const kind=requested||(image?'image':'file')
+  const filename=file.name||(kind==='image'?'截图.png':'附件')
+  const limit=kind==='image'?10:25
+  if(kind==='image'&&!image){skipped.push(filename+' 格式不支持');continue}
+  if(!file.size||file.size>limit*1024*1024){
+   skipped.push(filename+(file.size?' 超过 '+limit+' MB':' 为空文件'));continue
+  }
+  const preview=kind==='image'?URL.createObjectURL(file):null
+  d.files.push({file,kind,filename,preview})
+ }
+ if(skipped.length)toast('未添加 '+skipped.length+' 项，'+skipped[0])
+ if(d===draft()){
+  composer()
+  $('picked').scrollTop=$('picked').scrollHeight
+  $('compose').focus()
+ }
+}
+for(const kind of ['file','image'])$(kind).onclick=()=>{
+ const d=draft(),picker=$('picker')
+ picker.accept=kind==='image'?'image/png,image/jpeg,image/gif,image/webp':''
+ picker.value=''
+ picker.onchange=()=>{
+  attach(d,Array.from(picker.files),kind)
+  picker.value=''
+  picker.onchange=null
+ }
+ picker.click()
+}
+$('compose').onpaste=e=>{
+ const files=Array.from(e.clipboardData.files)
+ if(!files.length)return
+ e.preventDefault()
+ attach(draft(),files)
+}
+function readFile(file){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader()
+  reader.onload=()=>resolve(reader.result.split(',')[1])
+  reader.onerror=reader.onabort=()=>reject(Error('无法读取文件，请移除后重新选择。'))
+  reader.readAsDataURL(file)
+ })
+}
+function randomKey(){
+ return Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
+}
+$('send').onclick=async()=>{
+ const d=draft(),target={chat,mid:d.mid}
+ const room=state.rooms.find(r=>r.chat===chat)?.title||''
+ const total=d.files.length+Number(!!d.text.trim())
+ if(!d.mid||d.sending||!total||clearing)return
+ d.sending=true
+ let sent=0
+ try{
+  while(sent<total){
+   d.progress=(sent+1)+'/'+total
+   if(d===draft())composer()
+   const item=d.files[0]
+   const packet=item
+    ? {kind:item.kind,filename:item.filename,data:await readFile(item.file)}
+    : {kind:'text',text:d.text}
+   const key=(item||d).key ||= randomKey()
+   await rpc('send',{...target,...packet,key,more:sent+1<total})
+   sent++
+   if(item)discard(d,item)
+   else{d.text='';d.key=null}
+  }
+  d.mid='';d.selected=false;lastMessages=null
+  if(total>1)toast(room+' 已发送全部 '+total+' 条消息')
+ }catch(e){
+  const name=d.files[0]?.filename||'文字'
+  toast(room+' 已确认发送 '+sent+'/'+total+' 条，停在「'+name+'」。'+e.message)
+ }finally{
+  d.sending=false
+  if(d===draft()){$('compose').value=d.text;composer()}
+  await refresh()
+ }
+}
+async function openMedia(m){
+ const revision=historyRevision
+ toast('正在获取文件…')
+ const file=await rpc('download',{chat,mid:m.mid})
+ if(revision!==historyRevision)return
+ $('alert').hidden=true
+ if(m.kind==='file')return rpc('export',file)
+ $('preview').src='data:image/png;base64,'+file.data
+ $('filename').textContent=file.filename
+ $('download').onclick=()=>rpc('export',file)
+ $('viewer').showModal()
+}
+$('close').onclick=()=>$('viewer').close()
+window.addEventListener('unhandledrejection',e=>toast(e.reason.message))
+refresh();setInterval(refresh,850)
+</script>
+</html>

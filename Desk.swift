@@ -1,0 +1,165 @@
+import AppKit
+import WebKit
+import LocalAuthentication
+
+// The bundled document communicates only over the parent process's pipes.
+final class Desk: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate, NSApplicationDelegate {
+    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1140, height: 750),
+                          styleMask: [.titled,.closable,.miniaturizable,.resizable],
+                          backing: .buffered, defer: false)
+    var web: WKWebView!
+    let writeQueue = DispatchQueue(label: "desk.pipe")
+    func show() {
+        NSApp.unhide(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        show()
+        return true
+    }
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        NSApp.hide(nil)
+        return false
+    }
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        NSApp.hide(nil)
+        return .terminateCancel
+    }
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        decisionHandler(action.request.url?.absoluteString == "about:blank" ? .allow : .cancel)
+    }
+    // Let WebKit keep File objects until send time. Never base64-encode a
+    // whole selection at once or grant the page access to arbitrary paths.
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+        guard frame.isMainFrame else { completionHandler(nil); return }
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+        panel.canChooseDirectories = false
+        webView.evaluateJavaScript("document.getElementById('picker').accept") { accept, error in
+            guard error == nil, let types = accept as? String else { completionHandler(nil); return }
+            if !types.isEmpty { panel.allowedContentTypes = [.png,.jpeg,.gif,.webP] }
+            panel.beginSheetModal(for:self.window) { result in
+                completionHandler(result == .OK ? panel.urls : nil)
+            }
+        }
+    }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { exit(1) }
+    func deliver(_ object: [String:Any]) {
+        web.callAsyncJavaScript("window.receive(packet)", arguments:["packet":object],
+                                in:nil, in:.page, completionHandler:nil)
+    }
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, let body = message.body as? [String:Any],
+              let op = body["op"] as? String, let id = body["id"] as? Int else { return }
+        if op == "copy" {
+            guard let text = body["text"] as? String, !text.isEmpty else {
+                deliver(["id":id,"error":"没有可复制的文字。"])
+                return
+            }
+            let board = NSPasteboard.general
+            board.clearContents()
+            if board.setString(text, forType:.string) {
+                deliver(["id":id])
+            } else {
+                deliver(["id":id,"error":"写入剪贴板失败，请重试。"])
+            }
+            return
+        }
+        if op == "passwords" {
+            // Credentials remain in Passwords. No username or password crosses this bridge.
+            let url = URL(fileURLWithPath:"/System/Applications/Passwords.app")
+            NSWorkspace.shared.openApplication(at:url,configuration:.init()) { _, error in
+                DispatchQueue.main.async {
+                    if error == nil { self.deliver(["id":id]) }
+                    else { self.deliver(["id":id,"error":"请从 Mac 的应用程序中打开「密码」。"]) }
+                }
+            }
+            return
+        }
+        if op == "export" {
+            guard let data = body["data"] as? String, let bytes = Data(base64Encoded:data),
+                  let name = body["filename"] as? String else { return }
+            let panel = NSSavePanel()
+            panel.nameFieldStringValue = (name as NSString).lastPathComponent
+            panel.beginSheetModal(for:window) { result in
+                if result == .OK, let url = panel.url {
+                    do { try bytes.write(to:url,options:.atomic) }
+                    catch { self.deliver(["id":id,"error":"写入失败，请选择其他位置。"]); return }
+                }
+                self.deliver(["id":id])
+            }
+            return
+        }
+        guard var data = try? JSONSerialization.data(withJSONObject:body) else { return }
+        data.append(10)
+        let request = data
+        // Authenticate this exact, immutable settings change. Never unlock future saves.
+        if op == "save" {
+            let context = LAContext()
+            context.evaluatePolicy(.deviceOwnerAuthentication,
+                                   localizedReason:"保存工作指令和知识库并同步到 Skydive") { ok, _ in
+                DispatchQueue.main.async {
+                    guard ok else {
+                        self.deliver(["id":id,"error":"未通过本机验证，工作指令和知识库未更改。"])
+                        return
+                    }
+                    self.forward(request)
+                }
+            }
+            return
+        }
+        forward(request)
+    }
+    func forward(_ request: Data) {
+        writeQueue.async { FileHandle.standardOutput.write(request) }
+    }
+    func run() throws {
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .nonPersistent()
+        config.userContentController.add(self,name:"desk")
+        web = WKWebView(frame:window.contentView!.bounds, configuration:config)
+        web.navigationDelegate = self
+        web.uiDelegate = self
+        web.allowsBackForwardNavigationGestures = false
+        window.delegate = self
+        window.title = "数字员工工作台"
+        window.minSize = NSSize(width:900,height:580)
+        window.contentView = web
+        window.center()
+        window.setFrameAutosaveName("FeishuDesk")
+        let bar = NSMenu()
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle:"隐藏工作台",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
+        bar.addItem(withTitle:"",action:nil,keyEquivalent:"").submenu = appMenu
+        let edit = NSMenu(title:"编辑")
+        for (title, action, key) in [("撤销","undo:","z"),("重做","redo:","Z"),("剪切","cut:","x"),
+                                     ("拷贝","copy:","c"),("粘贴","paste:","v"),("全选","selectAll:","a")] {
+            edit.addItem(withTitle:title,action:NSSelectorFromString(action),keyEquivalent:key)
+        }
+        bar.addItem(withTitle:"",action:nil,keyEquivalent:"").submenu = edit
+        NSApp.mainMenu = bar
+        let html = try String(contentsOfFile:"desk.html",encoding:.utf8)
+        web.loadHTMLString(html,baseURL:nil)
+        show()
+        DispatchQueue.global().async {
+            while let line = readLine() {
+                guard let obj = try? JSONSerialization.jsonObject(with:Data(line.utf8)) as? [String:Any] else { continue }
+                DispatchQueue.main.async {
+                    if obj["show"] as? Bool == true { self.show() }
+                    else { self.deliver(obj) }
+                }
+            }
+            exit(0)
+        }
+    }
+}
+
+let app = NSApplication.shared
+app.setActivationPolicy(.regular)
+let desk = Desk()
+app.delegate = desk
+try desk.run()
+app.run()
