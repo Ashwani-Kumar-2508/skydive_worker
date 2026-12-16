@@ -22,18 +22,42 @@ func str(_ el: AXUIElement, _ name: String) -> String {
 func matches(_ el: AXUIElement, _ labels: [String]) -> Bool {
     ["AXTitle", "AXDescription"].contains { labels.contains(str(el, $0)) }
 }
+let settingsTitles = ["Settings", "设置", "設定"]
+let skydive = ["Skydive"]
+
+// Focus can stay in the workbench, the native title bar or nowhere at all.
+// Look for a named settings web area, never for a button in arbitrary chat content.
 func page() -> AXUIElement? {
     var node = get(root, "AXFocusedUIElement")
     for _ in 0..<45 {
-        guard let item = node else { return nil }
+        guard let item = node else { break }
         let el = item as! AXUIElement
         if str(el, "AXRole") == "AXWebArea" {
-            return matches(el, ["Settings", "设置"]) ? el : nil
+            if matches(el, settingsTitles) { return el }
+            break
         }
         node = get(el, "AXParent")
     }
-    return nil
+
+    var pages: [AXUIElement] = []
+    func visit(_ el: AXUIElement, _ depth: Int) {
+        if depth > 18 || pages.count > 1 { return }
+        let role = str(el, "AXRole")
+        if role == "AXWebArea" {
+            if matches(el, settingsTitles) { pages.append(el) }
+            return
+        }
+        for child in get(el, "AXChildren") as? [AXUIElement] ?? [] {
+            visit(child, depth + 1)
+        }
+    }
+    for window in get(root, "AXWindows") as? [AXUIElement] ?? [] {
+        if (get(window, "AXMinimized") as? Bool) != true { visit(window, 0) }
+    }
+    if pages.count > 1 { fail("settings_page") }
+    return pages.first
 }
+
 func one(_ role: String, _ labels: [String]) -> AXUIElement? {
     guard let area = page() else { return nil }
     var hits: [AXUIElement] = []
@@ -60,7 +84,7 @@ func click(_ names: [String]) {
 let titles = ["Custom instructions","Custom Instructions","自定义指令","自定义说明"]
 let cancel = ["Cancel", "取消"]
 func editor() -> AXUIElement {
-    waitFor("skydive_page") { one("AXHeading", ["Skydive"]) != nil }
+    waitFor("skydive_page") { one("AXHeading", skydive) != nil }
     click(["Edit…","Edit...", "Edit", "编辑…", "编辑...", "编辑"])
     waitFor("editor") { one("AXHeading", titles) != nil && one("AXTextArea", titles) != nil }
     guard let el = one("AXTextArea", titles), get(el, "AXValue") is String else { fail("editor") }
@@ -70,6 +94,7 @@ let data = FileHandle.standardInput.readDataToEndOfFile()
 guard let req = try? JSONDecoder().decode([String:String].self, from: data),
       let value = req["value"], !value.isEmpty, value.utf8.count <= 10000,
       let expected = req["expected"] else { fail("invalid") }
+app.unhide()
 app.activate(options: [])
 // This command-line helper has no AppKit event loop. NSRunningApplication.isActive
 // can remain stale after activation. Query the target's live accessibility state.
@@ -82,17 +107,49 @@ if !frontmost() {
 }
 waitFor("activate", frontmost)
 usleep(250000)
-let wasOpen = page() != nil
-if !wasOpen {
-    for down in [true,false] {
+// The application menu works even when the web view has no keyboard focus.
+// Limit it to the app's Cmd+, item, never macOS System Settings.
+func openSettings() {
+    if let menu = get(root, "AXMenuBar") {
+        let items = get(menu as! AXUIElement, "AXChildren") as? [AXUIElement] ?? []
+        for item in items {
+            for section in get(item, "AXChildren") as? [AXUIElement] ?? [] {
+                for action in get(section, "AXChildren") as? [AXUIElement] ?? [] {
+                    if str(action, "AXMenuItemCmdChar") == ",",
+                       get(action, "AXMenuItemCmdModifiers") as? Int == 0,
+                       matches(action, ["Settings…", "Settings...", "Settings", "设置…", "设置...", "设置"]),
+                       AXUIElementPerformAction(action, kAXPressAction as CFString) == .success {
+                        return
+                    }
+                }
+            }
+        }
+    }
+    settingsShortcut()
+}
+
+func settingsShortcut() {
+    for down in [true, false] {
         let event = CGEvent(keyboardEventSource:nil,virtualKey:43,keyDown:down)
         event?.flags = .maskCommand
         event?.postToPid(app.processIdentifier)
     }
 }
-waitFor("settings_page") { one("AXButton", ["Skydive"]) != nil }
-guard one("AXTextArea", titles) == nil else { fail("editing") }
-click(["Skydive"])
+
+let wasOpen = page() != nil
+if !wasOpen { openSettings() }
+var retried = false
+let retryAfter = ProcessInfo.processInfo.systemUptime + 2
+waitFor("settings_page") {
+    if one("AXTextArea", titles) != nil { fail("editing") }
+    if one("AXHeading", skydive) != nil || one("AXButton", skydive) != nil { return true }
+    if !retried && ProcessInfo.processInfo.systemUptime >= retryAfter && page() == nil && frontmost() {
+        retried = true
+        settingsShortcut()
+    }
+    return false
+}
+if one("AXHeading", skydive) == nil { click(skydive) }
 let field = editor()
 let old = str(field,"AXValue")
 if old != value {
