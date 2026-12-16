@@ -1,5 +1,7 @@
 # 在一台新 Mac 上安装 skydive_worker
 
+[English installation guide](INSTALL.en.md) · [返回首页](README.md)
+
 这份指南可单独交给目标 Mac 上的 Codex。目标是让应用所有者私聊飞书机器人，Skydive 在本机读到消息，机器人在**同一条消息下回复 42**。成功编译、窗口出现或飞书显示已连接，都只是中间步骤。
 
 | 已有条件 | 从这里开始 |
@@ -109,6 +111,10 @@ lark-cli auth status
 bash install.sh --check && bash install.sh
 ```
 
+**选择语言**　全新安装跟随 Mac 的首选语言，中文系统使用中文，其他系统使用英文。需要指定中文时，第二条命令用 `SKYDIVE_WORKER_LANG=zh bash install.sh`，英文用 `SKYDIVE_WORKER_LANG=en bash install.sh`。首次安装会选择对应的工作指令模板。旧版升级保留原有工作指令和语言，未设置过语言的旧版仍使用中文。
+
+安装后点工作台右上角 **English** 或 **中文** 即可切换并记住选择，无需重启。切换只改变界面。飞书消息、待办、草稿、工作指令、知识库和记忆会保留原文。
+
 预检核对本机依赖、应用所有者、机器人身份、回复权限和已发布的收件事件，不会发送消息或重启服务。出现权限提示时按功能核实。安装器编译工作台、为本机应用签名，在当前用户下注册登录启动项。**不要另开一个长期运行的事件消费者**。
 
 ```bash
@@ -123,7 +129,7 @@ bash service.sh status
 
 1. 打开 **System Settings → Privacy & Security → Accessibility**（系统设置 → 隐私与安全性 → 辅助功能）。为 **FeishuSkydive** 打开开关。若列表中没有它，点 **+**，用 **⌘⇧G** 输入 `~/Applications/FeishuSkydive.app` 添加。只给 ChatGPT 或终端授权不能完成这一步。
 2. 确认 Skydive 自己的录屏和电脑控制权限已按第 1 步设置。保持 ChatGPT 主窗口可用，关闭正在编辑的原生自定义指令弹窗。
-3. 在**数字员工工作台 → 指令与记忆**核对工作指令，点**保存并同步**，由本人完成 Touch ID 或系统密码验证。同步过程中会切换到 ChatGPT 设置，等待返回工作台并提示已核对。不要把系统密码输入聊天框。
+3. 在**数字员工工作台 → 指令与记忆**（Worker Desk → Instructions & Memory）核对工作指令，点**保存并同步**（Save and sync），由本人完成 Touch ID 或系统密码验证。同步过程中会切换到 ChatGPT 设置，等待返回工作台并提示已核对。不要把系统密码输入聊天框。
 4. 如果 Skydive 已有不同的 Custom Instructions，工作台会保护原文。请用户先保存原内容，核对并合并个人规则。首次仅填「工作指令」时，可将确认后的同一份文字同时放入原生设置和工作台，另外两项保持空白，再同步。已有知识库或自进化记忆时不要清空，先核对三项合并结果。
 
 ## 6. 验收一条真实私聊

@@ -18,3 +18,4 @@ SyncRules
 .impeccable/
 .swiftpm/
 .build/
+!desk.en.json

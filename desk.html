@@ -63,6 +63,11 @@ nav .heading{border:none}#rooms{padding:0 9px;overflow:auto}
 .mine .bubble{background:var(--mist);border-radius:13px 3px 13px 13px}
 .bubble button{background:#ffffffa0;max-width:100%;word-break:break-all;text-align:left}
 .bubble button:hover{background:white}
+.postFiles{margin-top:8px;white-space:normal;font-size:14px}
+.postFiles summary{color:var(--accent);cursor:pointer;padding:5px 0;font-weight:550}
+.postFiles button{width:100%;justify-content:flex-start;gap:8px;margin-top:4px;min-height:36px}
+.postFiles svg{color:var(--accent);flex:none}
+.postFiles .fileList{overflow:auto;max-height:220px;overscroll-behavior:contain}
 .quote{display:block;margin-bottom:6px;color:var(--sub);font-size:12px}
 .commands{gap:4px;color:var(--accent);font-size:13px}
 .commands button{min-height:26px;padding:2px 8px}
@@ -88,6 +93,8 @@ footer button{font-size:13px;color:var(--sub)}
 #journal{min-height:0;flex:1;overflow:auto;padding:0 14px 14px}
 #entries:empty::after{display:block;content:'暂无待办';padding:24px 0;text-align:center;color:var(--sub);font-size:13px}
 #entries.done:empty::after{content:'暂无已完成的工作'}
+:lang(en) #entries:empty::after{content:'No open tasks'}
+:lang(en) #entries.done:empty::after{content:'No completed tasks'}
 .task{display:flex;align-items:flex-start;gap:8px;padding:11px 3px;border-bottom:1px solid #e5eaeb}
 .task input{accent-color:var(--accent);width:17px;height:17px;flex:none;margin:4px 0 0;cursor:pointer}
 .task textarea,.task p{flex:1;min-width:0;font:inherit;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -123,6 +130,7 @@ dialog::backdrop{background:#18293245}
 <h1 id="name" class="cut">数字员工工作台</h1>
 <span class="push sub" id="feishu"></span><span id="sky" class="sub"></span>
 <button id="settings" data-icon="settings">指令与记忆</button>
+<button id="language" class="mini"></button>
 </header>
 <main>
 <nav><div class="heading"><h2>会话</h2><span class="push sub" id="total"></span></div><div id="rooms"></div>
@@ -172,6 +180,43 @@ dialog::backdrop{background:#18293245}
 <script>
 'use strict'
 const $=id=>document.getElementById(id)
+// Keep references to the empty template only. Never translate chat or editor content.
+const translations = window.workerTranslations || {}
+let english = !!window.workerEnglish
+const uiText = key => english && Object.hasOwn(translations, key) ? translations[key] : key
+const templateLabels = []
+for (const el of document.querySelectorAll('body *:not(script)')) {
+ for (const text of el.childNodes) {
+  const key = text.nodeValue
+  if (text.nodeType === Node.TEXT_NODE && Object.hasOwn(translations,key)) {
+   templateLabels.push(() => { text.nodeValue = uiText(key) })
+  }
+ }
+ for (const attr of ['aria-label','placeholder']) {
+  const key = el.getAttribute(attr)
+  if (key) templateLabels.push(() => el.setAttribute(attr,uiText(key)))
+ }
+}
+function translateTemplate(){
+ document.documentElement.lang = english ? 'en' : 'zh-CN'
+ document.title = uiText('数字员工工作台')
+ for (const apply of templateLabels) apply()
+ $('language').textContent = english ? '中文' : 'English'
+}
+translateTemplate()
+$('language').onclick=async()=>{
+ $('language').disabled=true
+ try {
+  english=(await rpc('language',{code:english?'zh':'en'}))==='en'
+  translateTemplate()
+  for (const task of tasks) task.localize()
+  entries.setAttribute('aria-label',showingDone?uiText('已完成'):'ToDo')
+  logStatus()
+  lastRooms=lastMessages=null
+  for (const row of $('stream').children) row.messageKey=null
+  await refresh()
+ }finally{ $('language').disabled=false }
+}
 const paths={
  trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7',
  settings:'M10 3h4l.6 2.2 2 .95 2-.9 2.1 3.6-1.7 1.5v3.3l1.7 1.5-2.1 3.6-2-.9-2 .95L14 21h-4l-.6-2.2-2-.95-2 .9-2.1-3.6 1.7-1.5v-3.3l-1.7-1.5 2.1-3.6 2 .9 2-.95z M15.2 12a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 1 1 6.4 0',
@@ -210,7 +255,7 @@ function rpc(op,args={}){
 window.receive=packet=>{
  const c=calls.get(packet.id);if(!c)return
  calls.delete(packet.id)
- if(packet.error)c.reject(Error(packet.error));else c.resolve(packet.value)
+ if(packet.error)c.reject(Error(uiText(packet.error)));else c.resolve(packet.value)
 }
 function toast(text){
  $('alert').textContent=text;$('alert').hidden=false
@@ -241,7 +286,7 @@ function drawRooms(s){
  lastRooms=signature
  const list=$('rooms');list.replaceChildren()
  const unread=s.rooms.reduce((n,r)=>n+(r.unread||0),0)
- $('total').textContent=unread?unread+' 条待处理':''
+ $('total').textContent=unread?unread+uiText(' 条待处理'):''
  for(const r of s.rooms){
   const b=button('',()=>change(r.chat),'room'+(chat===r.chat?' active':''))
   const avatar=node('div','face')
@@ -249,11 +294,11 @@ function drawRooms(s){
   else avatar.textContent=Array.from(r.title)[0]
   const info=node('div','info'),top=node('div','row'),bottom=node('div','row')
   top.append(node('b','cut',r.title),node('time','push',clock(r.stamp)))
-  bottom.append(node('span','sub cut',r.preview||(r.more?'查看历史消息':'暂无消息')))
+  bottom.append(node('span','sub cut',r.preview||(r.more?uiText('查看历史消息'):uiText('暂无消息'))))
   if(r.unread)bottom.append(node('span','badge push',r.unread))
   info.append(top,bottom);b.append(avatar,info);list.append(b)
  }
- if(!s.rooms.length)list.append(node('p','empty','暂无会话'))
+ if(!s.rooms.length)list.append(node('p','empty',uiText('暂无会话')))
 }
 function choose(m){
  const d=draft()
@@ -266,9 +311,9 @@ function composer(){
  const d=draft(),m=state.messages.find(i=>i.mid===d.mid)
  $('composer').hidden=!m
  if(!m){$('to').textContent='';$('picked').replaceChildren();return}
- $('to').textContent='回复 '+m.author+' · '+m.text
+ $('to').textContent=uiText('回复 ')+m.author+' · '+m.text
  $('send').disabled=!!d.sending||(!d.files.length&&!d.text.trim())
- $('send').lastChild.textContent=d.sending?'发送中 '+d.progress:d.files.length?'发送 ('+d.files.length+')':'发送'
+ $('send').lastChild.textContent=d.sending?uiText('发送中 ')+d.progress:d.files.length?uiText('发送 (')+d.files.length+')':uiText('发送')
  for(const key of ['image','file','compose'])$(key).disabled=!!d.sending
  const picked=$('picked')
  picked.hidden=!d.files.length
@@ -285,7 +330,7 @@ function composer(){
    discard(d,item)
    composer()
   },'push')
-  remove.setAttribute('aria-label','移除 '+name)
+  remove.setAttribute('aria-label',uiText('移除 ')+name)
   remove.disabled=!!d.sending
   chip.append(node('span','cut',name),remove)
   picked.append(chip)
@@ -293,7 +338,7 @@ function composer(){
 }
 async function copyText(text){
  await rpc('copy',{text})
- toast('已复制')
+ toast(uiText('已复制'))
  clearTimeout(timer);timer=setTimeout(()=>$('alert').hidden=true,1300)
 }
 // Scope the shortcut to chat text. Editable fields retain native shortcuts.
@@ -304,11 +349,45 @@ $('stream').addEventListener('keydown',e=>{
  e.preventDefault()
  copyText(selection.toString())
 })
+function showPostFiles(bubble,m){
+ const previous=bubble.querySelector('.postFiles')
+ const key=JSON.stringify([english,m.needsPost,m.attachments])
+ if(previous?.filesKey===key)return
+ previous?.remove()
+ if(m.needsPost){
+  const retry=button(uiText('加载原消息附件'),async()=>{
+   retry.disabled=true
+   try{await rpc('load_post',{chat,mid:m.mid});await refresh()}
+   catch(e){toast(e.message)}
+   finally{retry.disabled=false}
+  },'postFiles')
+  retry.filesKey=key;bubble.append(retry)
+  return
+ }
+ if(!m.attachments?.length)return
+ const files=node('details','postFiles'),list=node('div','fileList')
+ files.filesKey=key
+ files.open=previous?.open??m.attachments.length<=3
+ files.append(node('summary','',uiText('图片与附件')+' ('+m.attachments.length+')'),list)
+ let images=0
+ for(const part of m.attachments){
+  const image=part.kind==='image'
+  const b=button('',async()=>{
+   b.disabled=true
+   try{await openMedia(m,part)}finally{b.disabled=false}
+  })
+  const label=image?uiText('查看图片')+' '+(++images):part.name
+  b.title=label
+  b.append(icon(image?'image':'clip'),node('span','cut',label))
+  list.append(b)
+ }
+ bubble.append(files)
+}
 function drawMessages(s){
  const r=s.rooms.find(i=>i.chat===chat)
- $('title').textContent=r?r.title:'消息'
+ $('title').textContent=r?r.title:uiText('消息')
  $('history').hidden=!r||(!r.more&&!s.more)
- $('history').lastChild.textContent=s.more||count>50?'更早消息':'查看历史'
+ $('history').lastChild.textContent=s.more||count>50?uiText('更早消息'):uiText('查看历史')
  const signature=JSON.stringify([s.chat,r?.more,s.messages])
  if(signature===lastMessages)return
  const stream=$('stream'),bottom=!lastMessages||stream.scrollHeight-stream.scrollTop-stream.clientHeight<55
@@ -318,8 +397,8 @@ function drawMessages(s){
  for(const row of [...stream.children])if(!visible.has(row.id))row.remove()
  let cursor=stream.firstElementChild
  if(!s.messages.length){
-  const e=node('div','empty');e.append(icon('chat'),node('strong','',r?'暂无消息':'等待飞书消息'),
-   node('span','',r?.more?'点击「查看历史」读取飞书记录。':'新消息会显示在这里。'))
+  const e=node('div','empty');e.append(icon('chat'),node('strong','',r?uiText('暂无消息'):uiText('等待飞书消息')),
+   node('span','',r?.more?uiText('点击「查看历史」读取飞书记录。'):uiText('新消息会显示在这里。')))
   stream.append(e)
  }
  for(const m of s.messages){
@@ -333,16 +412,16 @@ function drawMessages(s){
   item.messageKey=key
   const meta=node('div','row meta')
   meta.append(node('strong','cut',m.author),node('time','',clock(m.stamp)))
-  if(m.notice&&!m.handled)meta.append(node('span','pending',m.notice==='uncertain'?'待处理 · 提醒未确认':'待处理'))
+  if(m.notice&&!m.handled)meta.append(node('span','pending',m.notice==='uncertain'?uiText('待处理 · 提醒未确认'):uiText('待处理')))
   const oldText=item.querySelector('.messageText')
   const bubble=node('div','bubble')
-  if(m.parent)bubble.append(button('↳ '+(m.quoted||'查看引用原文'),()=>jump(m.parent),'quote cut'))
+  if(m.parent)bubble.append(button('↳ '+(m.quoted||uiText('查看引用原文')),()=>jump(m.parent),'quote cut'))
   if(['image','file'].includes(m.kind)){
-   const b=button(m.kind==='image'?'查看图片':m.text,()=>openMedia(m))
+   const b=button(m.kind==='image'?uiText('查看图片'):m.text,()=>openMedia(m))
    b.prepend(icon(m.kind==='image'?'image':'clip'));bubble.append(b)
   }else{
    bubble.append(node('span','messageText',m.text))
-   if(m.text)meta.append(button('复制',()=>copyText(m.text),'copy'))
+   if(m.text)meta.append(button(uiText('复制'),()=>copyText(m.text),'copy'))
   }
   if(oldText&&oldText.textContent===m.text&&bubble.querySelector('.messageText')){
    const current=item.querySelector('.bubble')
@@ -352,9 +431,10 @@ function drawMessages(s){
    current.querySelector('.quote')?.remove()
    if(quote)current.prepend(quote)
   }else item.replaceChildren(meta,bubble)
+  if(m.kind==='post')showPostFiles(item.querySelector('.bubble'),m)
   if(m.canreply){
    const actions=node('div','row commands')
-   actions.append(button('回复',()=>choose(m)))
+   actions.append(button(uiText('回复'),()=>choose(m)))
    item.append(actions)
   }
  }
@@ -382,25 +462,25 @@ async function refresh(){
   if(!chat&&s.rooms.length){change(s.rooms[0].chat);return}
   state=s;$('name').textContent=s.name
   const online=s.status.feishu==='listening'
-  status($('feishu'),online,online?'飞书已连接':'飞书连接中')
+  status($('feishu'),online,online?uiText('飞书已连接'):uiText('飞书连接中'))
   const k=s.status.skydive
-  const labels={ready:'已就绪',busy:'工作中',draft:'有未发送草稿',closed:'未打开',accessibility:'缺少辅助功能权限',window:'请展开输入框',focus:'请检查输入框'}
-  status($('sky'),s.synced&&['ready','busy'].includes(k),!s.synced?'请同步工作指令':'Skydive '+(labels[k]||'待检查'))
+  const labels={ready:uiText('已就绪'),busy:uiText('工作中'),draft:uiText('有未发送草稿'),closed:uiText('未打开'),accessibility:uiText('缺少辅助功能权限'),window:uiText('请展开输入框'),focus:uiText('请检查输入框')}
+  status($('sky'),s.synced&&['ready','busy'].includes(k),!s.synced?uiText('请同步工作指令'):'Skydive '+(labels[k]||uiText('待检查')))
   drawRooms(s);drawMessages(s)
   $('clearHistory').disabled=!s.rooms.some(r=>r.stamp!=null)
  }catch(e){toast(e.message)}
  finally{inflight=false}
 }
 $('clearHistory').onclick=async()=>{
- if([...drafts.values()].some(d=>d.sending))return toast('请等待消息发送完成。')
- if($('history').disabled)return toast('请等待历史消息加载完成。')
+ if([...drafts.values()].some(d=>d.sending))return toast(uiText('请等待消息发送完成。'))
+ if($('history').disabled)return toast(uiText('请等待历史消息加载完成。'))
  $('clearHistory').disabled=true
  const preview=await rpc('preview_clear')
- if(!preview.count)return toast('暂无本地聊天记录')
+ if(!preview.count)return toast(uiText('暂无本地聊天记录'))
  clearToken=preview.token
- $('clearSummary').textContent='将删除 '+preview.count+' 条本地消息。此操作无法撤销，确认期间收到的新消息会保留。'
+ $('clearSummary').textContent=uiText('将删除 ')+preview.count+uiText(' 条本地消息。此操作无法撤销，确认期间收到的新消息会保留。')
  $('clearPending').hidden=!preview.pending
- $('clearPending').textContent=preview.pending?'包含 '+preview.pending+' 条待处理消息，清空后将不再提醒。已开始的工作不会停止。':''
+ $('clearPending').textContent=preview.pending?uiText('包含 ')+preview.pending+uiText(' 条待处理消息，清空后将不再提醒。已开始的工作不会停止。'):''
  $('clearDialog').showModal()
 }
 $('clearCancel').onclick=()=>$('clearDialog').close()
@@ -418,7 +498,7 @@ $('clearConfirm').onclick=async()=>{
   count=50;lastRooms=lastMessages=null
   $('stream').replaceChildren();$('composer').hidden=true
   $('preview').removeAttribute('src');$('download').onclick=null;$('filename').textContent=''
-  toast('已清空 '+deleted+' 条本地聊天记录')
+  toast(uiText('已清空 ')+deleted+uiText(' 条本地聊天记录'))
  }catch(e){toast(e.message)}
  finally{
   clearing=false
@@ -447,7 +527,7 @@ $('stream').addEventListener('wheel',e=>{
 async function jump(mid){
  const id='msg-'+mid
  if(!$(id)){count=Math.max(count,500);await history(mid)}
- if(!$(id))return toast('暂时无法查看这条引用。')
+ if(!$(id))return toast(uiText('暂时无法查看这条引用。'))
  $(id).scrollIntoView({block:'center'});$(id).classList.add('highlight')
  setTimeout(()=>$(id)?.classList.remove('highlight'),1800)
 }
@@ -463,8 +543,8 @@ new ResizeObserver(()=>{
 }).observe($('journal'))
 function logStatus(){
  const rows=[...tasks]
- $('saved').textContent=rows.some(t=>t.error)?'未保存':
-  rows.some(t=>t.pending||t.timer)?'保存中…':'已自动保存'
+ $('saved').textContent=rows.some(t=>t.error)?uiText('未保存'):
+  rows.some(t=>t.pending||t.timer)?uiText('保存中…'):uiText('已自动保存')
 }
 function saveTask(t){
  clearTimeout(t.timer);t.timer=null
@@ -495,15 +575,13 @@ function taskRow(data){
  const t={...data,row,box,field,done:showingDone}
  tasks.add(t)
  function label(){
-  box.setAttribute('aria-label',(t.done?'移回 ToDo ':'标记完成 ')+field.value.trim().slice(0,46))
+  box.setAttribute('aria-label',(t.done?uiText('移回 ToDo '):uiText('标记完成 '))+field.value.trim().slice(0,46))
   box.disabled=!field.value.trim()
  }
  field.value=data.body
  if(showingDone)field.textContent=data.body
  else{
   field.rows=1;field.spellcheck=false
-  field.placeholder='发起人、会话、任务和进度'
-  field.setAttribute('aria-label','待办内容')
   field.oninput=()=>{
    fitTask(field);label()
    clearTimeout(t.timer)
@@ -518,7 +596,14 @@ function taskRow(data){
    }
   }
  }
- label()
+ t.localize=()=>{
+  label()
+  if(!t.done){
+   field.placeholder=uiText('发起人、会话、任务和进度')
+   field.setAttribute('aria-label',uiText('待办内容'))
+  }
+ }
+ t.localize()
  box.onchange=async()=>{
   box.disabled=true
   if(!showingDone)field.readOnly=true
@@ -542,7 +627,7 @@ async function showJournal(done){
   $('todoTab').setAttribute('aria-pressed',String(!done))
   $('doneTab').setAttribute('aria-pressed',String(done))
   $('addTask').hidden=done;$('addTask').disabled=false
-  entries.setAttribute('aria-label',done?'已完成':'ToDo')
+  entries.setAttribute('aria-label',done?uiText('已完成'):'ToDo')
   entries.classList.toggle('done',done)
   tasks.clear();entries.replaceChildren()
   for(const data of items)taskRow(data)
@@ -569,10 +654,10 @@ function editSection(name){
  $('accounts').hidden=name!=='memory'
  const automatic=!preferences.migrating&&name==='evolution'
  $('editorHint').textContent=automatic
-  ?'保存后与工作指令、知识库一起同步到 Skydive。精简后仍放不下的经验，可注明适用场景并引用本机 Markdown 文件。'
-  :'由本人维护，保存时需验证身份。三项一起同步到 Skydive。'+(name==='rules'?'额度含分隔标题和换行预留的 '+preferences.overhead+' 字节。':'')
- if(preferences.migrating)$('editorHint').textContent='升级后，原本仅存本机的自进化记忆也会同步至 Skydive。请核对三个标签，移除隐私内容后由本人验证并保存全部。'
- $('save').textContent=preferences.migrating?'保存并同步全部':automatic?'保存记忆':'保存并同步'
+  ?uiText('保存后与工作指令、知识库一起同步到 Skydive。精简后仍放不下的经验，可注明适用场景并引用本机 Markdown 文件。')
+  :uiText('由本人维护，保存时需验证身份。三项一起同步到 Skydive。')+(name==='rules'?uiText('额度含分隔标题和换行预留的 ')+preferences.overhead+uiText(' 字节。'):'')
+ if(preferences.migrating)$('editorHint').textContent=uiText('升级后，原本仅存本机的自进化记忆也会同步至 Skydive。请核对三个标签，移除隐私内容后由本人验证并保存全部。')
+ $('save').textContent=preferences.migrating?uiText('保存并同步全部'):automatic?uiText('保存记忆'):uiText('保存并同步')
  usage()
  $(name).focus()
 }
@@ -583,9 +668,9 @@ function usage(){
  const automatic=!preferences.migrating&&activeEditor==='evolution'
  const fields=preferences.migrating?Object.keys(editors):automatic?['evolution']:['rules','memory']
  const invalid=fields.find(name=>bytes(name)>budgets[name])
- const error=invalid ? $(editors[invalid]).textContent+'超出 '+(bytes(invalid)-budgets[invalid])+' 字节'
-  :!automatic&&!$('rules').value.trim()?'工作指令不能为空':''
- $('usage').textContent=bytes(activeEditor)+' / '+budgets[activeEditor]+' 字节'
+ const error=invalid ? $(editors[invalid]).textContent+uiText('超出 ')+(bytes(invalid)-budgets[invalid])+uiText(' 字节')
+  :!automatic&&!$('rules').value.trim()?uiText('工作指令不能为空'):''
+ $('usage').textContent=bytes(activeEditor)+' / '+budgets[activeEditor]+uiText(' 字节')
  $('usage').classList.toggle('warn',invalid===activeEditor)
  $('err').textContent=error
  $('save').disabled=syncing||!!error||(automatic&&$('evolution').value.trim()===preferences.evolution.body)
@@ -622,7 +707,7 @@ $('save').onclick=async()=>{
   ? $('rules').value!==preferences.value||$('memory').value!==preferences.memory
   : $('evolution').value!==preferences.evolution.body
  freezePreferences(true)
- $('err').textContent=automatic?'正在同步到 Skydive 并核对…':'请在 Mac 上验证身份以同步…'
+ $('err').textContent=automatic?uiText('正在同步到 Skydive 并核对…'):uiText('请在 Mac 上验证身份以同步…')
  try{
   if(automatic){
    const body=$('evolution').value.trim()
@@ -637,10 +722,10 @@ $('save').onclick=async()=>{
   if(anotherDraft){
    freezePreferences(false)
    editSection(automatic?($('rules').value!==preferences.value?'rules':'memory'):'evolution')
-   $('err').textContent='上一项已保存，当前草稿尚未保存。'
+   $('err').textContent=uiText('上一项已保存，当前草稿尚未保存。')
   }else{
    $('preferences').close()
-   toast(automatic?'自进化记忆已同步并核对':'三项内容已同步并核对')
+   toast(automatic?uiText('自进化记忆已同步并核对'):uiText('三项内容已同步并核对'))
   }
  }catch(e){$('err').textContent=e.message}
  finally{if(syncing)freezePreferences(false)}
@@ -666,16 +751,16 @@ function attach(d,files,requested){
  for(const file of files){
   const image=/^image\/(png|jpeg|gif|webp)$/i.test(file.type)
   const kind=requested||(image?'image':'file')
-  const filename=file.name||(kind==='image'?'截图.png':'附件')
+  const filename=file.name||(kind==='image'?uiText('截图.png'):uiText('附件'))
   const limit=kind==='image'?10:25
-  if(kind==='image'&&!image){skipped.push(filename+' 格式不支持');continue}
+  if(kind==='image'&&!image){skipped.push(filename+uiText(' 格式不支持'));continue}
   if(!file.size||file.size>limit*1024*1024){
-   skipped.push(filename+(file.size?' 超过 '+limit+' MB':' 为空文件'));continue
+   skipped.push(filename+(file.size?uiText(' 超过 ')+limit+' MB':uiText(' 为空文件')));continue
   }
   const preview=kind==='image'?URL.createObjectURL(file):null
   d.files.push({file,kind,filename,preview})
  }
- if(skipped.length)toast('未添加 '+skipped.length+' 项，'+skipped[0])
+ if(skipped.length)toast(uiText('未添加 ')+skipped.length+uiText(' 项，')+skipped[0])
  if(d===draft()){
   composer()
   $('picked').scrollTop=$('picked').scrollHeight
@@ -703,7 +788,7 @@ function readFile(file){
  return new Promise((resolve,reject)=>{
   const reader=new FileReader()
   reader.onload=()=>resolve(reader.result.split(',')[1])
-  reader.onerror=reader.onabort=()=>reject(Error('无法读取文件，请移除后重新选择。'))
+  reader.onerror=reader.onabort=()=>reject(Error(uiText('无法读取文件，请移除后重新选择。')))
   reader.readAsDataURL(file)
  })
 }
@@ -732,23 +817,24 @@ $('send').onclick=async()=>{
    else{d.text='';d.key=null}
   }
   d.mid='';d.selected=false;lastMessages=null
-  if(total>1)toast(room+' 已发送全部 '+total+' 条消息')
+  if(total>1)toast(room+uiText(' 已发送全部 ')+total+uiText(' 条消息'))
  }catch(e){
-  const name=d.files[0]?.filename||'文字'
-  toast(room+' 已确认发送 '+sent+'/'+total+' 条，停在「'+name+'」。'+e.message)
+  const name=d.files[0]?.filename||uiText('文字')
+  toast(room+uiText(' 已确认发送 ')+sent+'/'+total+uiText(' 条，停在「')+name+'」。'+e.message)
  }finally{
   d.sending=false
   if(d===draft()){$('compose').value=d.text;composer()}
   await refresh()
  }
 }
-async function openMedia(m){
+async function openMedia(m,part){
  const revision=historyRevision
- toast('正在获取文件…')
- const file=await rpc('download',{chat,mid:m.mid})
- if(revision!==historyRevision)return
+ const sourceChat=chat
+ toast(uiText('正在获取文件…'))
+ const file=await rpc('download',{chat,mid:m.mid,ref:part?.ref})
+ if(revision!==historyRevision||chat!==sourceChat)return
  $('alert').hidden=true
- if(m.kind==='file')return rpc('export',file)
+ if((part?.kind||m.kind)==='file')return rpc('export',file)
  $('preview').src='data:image/png;base64,'+file.data
  $('filename').textContent=file.filename
  $('download').onclick=()=>rpc('export',file)

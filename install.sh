@@ -19,11 +19,12 @@ appdir="$HOME/Applications/FeishuSkydive.app"
 state="$HOME/Library/Application Support/FeishuSkydive"
 build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
-install -m 600 bot.py sky.py transport.py workbench.py desk.html "$build/"
+install -m 600 bot.py sky.py transport.py workbench.py desk.html desk.en.json "$build/"
 if [ -f "$state/config.json" ]; then
   cp "$state/config.json" "$build/"
 fi
 (cd "$build" && /usr/bin/python3 transport.py)
+language=$(/usr/bin/python3 scripts/language.py "$state")
 if [ "${1:-}" = --check ]; then
   echo "已找到 Skydive 和开发工具，飞书应用绑定及收件预检通过。未安装或重启服务。"
   exit 0
@@ -35,7 +36,9 @@ label=$(bash service.sh label)
 mkdir -p "$appdir/Contents/MacOS" "$state"
 chmod 700 "$state"
 if [ ! -e "$state/WORK_RULES.md" ] && [ ! -e "$state/.rules-initialized" ]; then
-  install -m 600 WORK_RULES.md "$state/WORK_RULES.md"
+  rules=WORK_RULES.md
+  if [ "$language" = en ]; then rules=WORK_RULES.en.md; fi
+  install -m 600 "$rules" "$state/WORK_RULES.md"
 fi
 touch "$state/.rules-initialized"
 if [ ! -x "$appdir/Contents/MacOS/FeishuSkydive" ] || [ Bridge.swift -nt "$appdir/Contents/MacOS/FeishuSkydive" ] || [ ! -f "$appdir/Contents/Info.plist" ]; then
@@ -57,8 +60,9 @@ PLIST
   codesign --force --sign - "$appdir"
 fi
 bash service.sh stop
+printf %s "$language" > "$state/ui-language"
 install -m 700 "$build/数字员工工作台" "$build/SyncRules" "$build/FocusSky" "$state/"
-install -m 600 "$build/"*.py "$build/config.json" "$build/desk.html" "$state/"
+install -m 600 "$build/"*.py "$build/config.json" "$build/desk.html" "$build/desk.en.json" "$state/"
 agent="$HOME/Library/LaunchAgents/$label.plist"
 mkdir -p "$HOME/Library/LaunchAgents"
 cat > "$agent" <<PLIST

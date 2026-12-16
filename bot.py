@@ -90,10 +90,17 @@ class Window:
 def remind(desk, window):
     """Only serialize access to the composer. Never wait for a task result."""
     with desk.db() as db:
-        m = db.execute("""SELECT mid FROM messages WHERE notice='pending' AND NOT handled
+        m = db.execute("""SELECT mid,chat,kind,resource FROM messages WHERE notice='pending' AND NOT handled
                           ORDER BY stamp,rowid LIMIT 1""").fetchone()
     if not m or not window.ready.is_set():
         return False
+    # A live post event can be flattened to text. Fetch its manifest before
+    # alerting Skydive. If Feishu is slow or unavailable, allow an in-app retry.
+    if m['kind'] == 'post' and not m['resource']:
+        try:
+            desk.load_post(m['chat'], m['mid'])
+        except Exception as exc:
+            fs.log('post_resources_error ' + type(exc).__name__)
     with desk.control:
         with desk.db() as db:
             if not sky.synced(desk.evolution(db)['body']):

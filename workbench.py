@@ -1,5 +1,6 @@
 """Local message store and actions exposed to the bundled work window."""
 import base64
+import hashlib
 import json
 import re
 import secrets
@@ -31,6 +32,33 @@ def media(text, kind):
     return ''
 
 
+def post_resources(body):
+    """Feishu posts keep uploaded files separately from inline rich text."""
+    result = {}
+
+    def collect(part):
+        if not isinstance(part, dict) or part.get('is_folder'):
+            return
+        for kind, field, prefix in [('image', 'image_key', 'img_'), ('file', 'file_key', 'file_')]:
+            key = part.get(field)
+            if not isinstance(key, str) or not re.fullmatch(prefix + r'[a-zA-Z0-9_-]+', key):
+                continue
+            name = clean_name(part.get('file_name') or ('image.png' if kind == 'image' else 'attachment'))
+            # A changed list must not turn a stale click into a different download.
+            ref = hashlib.sha256(key.encode()).hexdigest()[:24]
+            if key not in result or part.get('file_name'):
+                result[key] = dict(ref=ref, kind=kind, name=name, key=key)
+
+    for field in ('content', 'content_v2'):
+        for line in body.get(field) or []:
+            if isinstance(line, list):
+                for part in line:
+                    collect(part)
+    for part in body.get('files') or []:
+        collect(part)
+    return list(result.values())
+
+
 def raw_message(row, cfg):
     body = json.loads(row['body']['content']) if not row.get('deleted') else {}
     kind = row['msg_type']
@@ -38,10 +66,13 @@ def raw_message(row, cfg):
     own = author['id'] in (cfg['app'], cfg['bot'])
     title = author.get('name') or author['id'][-8:]
     text = body.get('text') or body.get('file_name') or ('图片' if kind == 'image' else '['+kind+']')
+    resource = body.get('image_key') or body.get('file_key') or ''
     if kind == 'post':
+        resource = json.dumps(post_resources(body), ensure_ascii=False)
         lines = [body.get('title', '')]
-        for line in body.get('content') or []:
-            lines.append(''.join(p.get('text') or p.get('user_name') or '[媒体]' for p in line))
+        for line in body.get('content') or body.get('content_v2') or []:
+            lines.append(''.join(p.get('text') or p.get('user_name') or '[媒体]' for p in line
+                                 if not (p.get('image_key') or p.get('file_key'))))
         text = '\n'.join(lines).strip()
     for mention in row.get('mentions') or []:
         if mention.get('key'):
@@ -49,7 +80,7 @@ def raw_message(row, cfg):
     return dict(mid=row['message_id'], chat=row['chat_id'], sender=author['id'],
                 author=cfg['name'] if own else title, own=int(own),
                 stamp=int(row['create_time']), kind=kind, text='消息已撤回' if row.get('deleted') else text,
-                resource=body.get('image_key') or body.get('file_key') or '', parent=row.get('parent_id') or '')
+                resource=resource, parent=row.get('parent_id') or '')
 
 
 def legacy_tasks(body):
@@ -205,6 +236,23 @@ class Desk:
             with self.db() as db:
                 db.execute('UPDATE rooms SET title=? WHERE chat=?', (title,chat))
 
+    def load_post(self, chat, mid):
+        """Resolve the original post even when event delivery only contained text."""
+        m = self.target(chat, mid)
+        if m['kind'] != 'post' or not fs.MID.fullmatch(mid):
+            raise Feedback('请选择图片或附件')
+        fs.verify(self.cfg)
+        row = fs.get('im/v1/messages/'+mid, user_id_type='open_id')['items'][0]
+        if (row['message_id'] != mid or row['chat_id'] != chat or row['msg_type'] != 'post'
+                or row['sender']['id'] != m['sender']):
+            raise Feedback('附件不属于当前会话')
+        post = raw_message(row, self.cfg)
+        with self.db() as db:
+            # Never recreate a message cleared during the network request.
+            db.execute("""UPDATE messages SET resource=?,text=?
+                          WHERE mid=? AND chat=? AND kind='post' AND resource IS ?""",
+                       (post['resource'], post['text'], mid, chat, m['resource']))
+
     @staticmethod
     def evolution(db):
         return dict(db.execute('SELECT body,version FROM evolution WHERE id=1').fetchone())
@@ -219,14 +267,25 @@ class Desk:
             rows = db.execute("""SELECT m.mid,m.stamp,m.kind,m.text,
                 CASE WHEN m.parent IN (SELECT mid FROM removed_messages) THEN '' ELSE m.parent END AS parent,
                 m.own,m.author,m.handled,
-                m.notice,m.resource!='' AS media,q.text AS quoted,
+                m.notice,m.resource,q.text AS quoted,
                 (NOT m.own AND (m.notice!='' OR r.kind='p2p')) AS canreply
                 FROM messages m JOIN rooms r ON r.chat=m.chat
                 LEFT JOIN messages q ON m.parent=q.mid AND m.chat=q.chat
                 WHERE m.chat=? ORDER BY m.stamp DESC,m.rowid DESC LIMIT ?""", (chat, count+1)).fetchall()
+            messages = []
+            for row in reversed(rows[:count]):
+                item = dict(row)
+                resource = item.pop('resource')
+                item['media'] = bool(resource)
+                if item['kind'] == 'post':
+                    files = json.loads(resource) if resource else []
+                    item['media'] = bool(files)
+                    item['needsPost'] = not resource
+                    item['attachments'] = [dict(ref=f['ref'], kind=f['kind'], name=f['name']) for f in files]
+                messages.append(item)
             return dict(name=self.cfg['name'], status=fs.status.copy(), synced=sky.synced(self.evolution(db)['body']),
                         rooms=rooms, more=len(rows)>count, chat=chat,
-                        messages=[dict(m) for m in reversed(rows[:count])])
+                        messages=messages)
 
     def preview_clear(self):
         with self.sending, self.db() as db:
@@ -374,10 +433,17 @@ class Desk:
                     db.execute('UPDATE messages SET handled=1 WHERE mid=? AND chat=?', (mid,chat))
             return sent
 
-    def download(self, chat, mid):
+    def download(self, chat, mid, ref=None):
         m = self.target(chat, mid)
         kind, key = m['kind'], m['resource']
-        if kind not in ('image','file'):
+        if kind == 'post':
+            attachment = next((f for f in json.loads(key or '[]') if f['ref'] == ref), None)
+            if not attachment:
+                raise Feedback('无法定位附件，请核对原消息。')
+            kind, key, filename = attachment['kind'], attachment['key'], attachment['name']
+        elif kind in ('image', 'file') and ref is None:
+            filename = clean_name(m['text']) if kind == 'file' else 'image.png'
+        else:
             raise Feedback('请选择图片或附件')
         fs.verify(self.cfg)
         if not key:
@@ -393,8 +459,7 @@ class Desk:
             path = Path(tmp)/'received.bin'
             if path.stat().st_size > 25*1024*1024:
                 raise Feedback('附件超过本地 25 MB 限制，请在飞书中下载。')
-            return dict(filename=clean_name(m['text']) if kind=='file' else 'image.png',
-                        data=base64.b64encode(path.read_bytes()).decode())
+            return dict(filename=filename, data=base64.b64encode(path.read_bytes()).decode())
 
     def action(self, r):
         op, chat = r['op'], r.get('chat', '')
@@ -460,6 +525,8 @@ class Desk:
                 raise
             except Exception as exc:
                 raise Feedback('未确认发送成功，请核对飞书后重试。草稿已保留。') from exc
+        if op == 'load_post':
+            return self.load_post(chat, r['mid'])
         if op == 'download':
-            return self.download(chat, r['mid'])
+            return self.download(chat, r['mid'], r.get('ref'))
         raise Feedback('操作不可用')

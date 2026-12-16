@@ -8,6 +8,11 @@ final class Desk: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDe
                           styleMask: [.titled,.closable,.miniaturizable,.resizable],
                           backing: .buffered, defer: false)
     var web: WKWebView!
+    private let languageFile = URL(fileURLWithPath: "ui-language")
+    private var english: [String:String] = [:]
+    private var translations: [String:String] = [:]
+    private func localized(_ key: String) -> String { translations[key] ?? key }
+
     let writeQueue = DispatchQueue(label: "desk.pipe")
     func show() {
         NSApp.unhide(nil)
@@ -54,6 +59,17 @@ final class Desk: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDe
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame, let body = message.body as? [String:Any],
               let op = body["op"] as? String, let id = body["id"] as? Int else { return }
+        if op == "language", let code = body["code"] as? String, ["zh","en"].contains(code) {
+            do {
+                try code.write(to: languageFile, atomically: true, encoding: .utf8)
+                translations = code == "en" ? english : [:]
+                updateMenu()
+                deliver(["id":id,"value":code])
+            } catch {
+                deliver(["id":id,"error":"无法保存语言选择。"])
+            }
+            return
+        }
         if op == "copy" {
             guard let text = body["text"] as? String, !text.isEmpty else {
                 deliver(["id":id,"error":"没有可复制的文字。"])
@@ -100,7 +116,7 @@ final class Desk: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDe
         if op == "save" {
             let context = LAContext()
             context.evaluatePolicy(.deviceOwnerAuthentication,
-                                   localizedReason:"保存工作指令和知识库并同步到 Skydive") { ok, _ in
+                                   localizedReason:localized("保存工作指令和知识库并同步到 Skydive")) { ok, _ in
                 DispatchQueue.main.async {
                     guard ok else {
                         self.deliver(["id":id,"error":"未通过本机验证，工作指令和知识库未更改。"])
@@ -116,8 +132,31 @@ final class Desk: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDe
     func forward(_ request: Data) {
         writeQueue.async { FileHandle.standardOutput.write(request) }
     }
+    private func updateMenu() {
+        window.title = localized("数字员工工作台")
+        let bar = NSMenu()
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle:localized("隐藏工作台"),action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
+        bar.addItem(withTitle:"",action:nil,keyEquivalent:"").submenu = appMenu
+        let edit = NSMenu(title:localized("编辑"))
+        for (title, action, key) in [(localized("撤销"),"undo:","z"),(localized("重做"),"redo:","Z"),(localized("剪切"),"cut:","x"),
+                                     (localized("拷贝"),"copy:","c"),(localized("粘贴"),"paste:","v"),(localized("全选"),"selectAll:","a")] {
+            edit.addItem(withTitle:title,action:NSSelectorFromString(action),keyEquivalent:key)
+        }
+        bar.addItem(withTitle:"",action:nil,keyEquivalent:"").submenu = edit
+        NSApp.mainMenu = bar
+    }
     func run() throws {
         let config = WKWebViewConfiguration()
+        let data = try Data(contentsOf: URL(fileURLWithPath: "desk.en.json"))
+        english = try JSONDecoder().decode([String:String].self, from: data)
+        let language = try? String(contentsOf: languageFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+        translations = language == "en" ? english : [:]
+        let catalog = try JSONEncoder().encode(english)
+        let source = "window.workerTranslations = " + String(decoding: catalog, as: UTF8.self)
+            + "; window.workerEnglish = " + String(language == "en")
+        config.userContentController.addUserScript(WKUserScript(
+            source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.websiteDataStore = .nonPersistent()
         config.userContentController.add(self,name:"desk")
         web = WKWebView(frame:window.contentView!.bounds, configuration:config)
@@ -125,22 +164,11 @@ final class Desk: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDe
         web.uiDelegate = self
         web.allowsBackForwardNavigationGestures = false
         window.delegate = self
-        window.title = "数字员工工作台"
         window.minSize = NSSize(width:900,height:580)
         window.contentView = web
         window.center()
         window.setFrameAutosaveName("FeishuDesk")
-        let bar = NSMenu()
-        let appMenu = NSMenu()
-        appMenu.addItem(withTitle:"隐藏工作台",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
-        bar.addItem(withTitle:"",action:nil,keyEquivalent:"").submenu = appMenu
-        let edit = NSMenu(title:"编辑")
-        for (title, action, key) in [("撤销","undo:","z"),("重做","redo:","Z"),("剪切","cut:","x"),
-                                     ("拷贝","copy:","c"),("粘贴","paste:","v"),("全选","selectAll:","a")] {
-            edit.addItem(withTitle:title,action:NSSelectorFromString(action),keyEquivalent:key)
-        }
-        bar.addItem(withTitle:"",action:nil,keyEquivalent:"").submenu = edit
-        NSApp.mainMenu = bar
+        updateMenu()
         let html = try String(contentsOfFile:"desk.html",encoding:.utf8)
         web.loadHTMLString(html,baseURL:nil)
         show()
