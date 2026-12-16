@@ -13,7 +13,7 @@ fi
 xcode-select -p >/dev/null 2>&1 && command -v swiftc >/dev/null && [ -x /usr/bin/python3 ] ||
   fail '请运行 xcode-select --install 安装命令行工具，完成后再次运行安装脚本。'
 command -v lark-cli >/dev/null || [ -x "$HOME/.local/bin/lark-cli" ] ||
-  fail '请先安装飞书 CLI（https://github.com/larksuite/cli），运行 lark-cli config init 和 lark-cli auth login。'
+  fail '请先运行 bash scripts/install-lark-cli.sh，再按 INSTALL.md 绑定飞书应用。'
 cd "$(dirname "$0")"
 appdir="$HOME/Applications/FeishuSkydive.app"
 state="$HOME/Library/Application Support/FeishuSkydive"
@@ -25,7 +25,7 @@ if [ -f "$state/config.json" ]; then
 fi
 (cd "$build" && /usr/bin/python3 transport.py)
 if [ "${1:-}" = --check ]; then
-  echo "已找到 Skydive 和开发工具，飞书应用绑定检查通过。未安装或重启服务。"
+  echo "已找到 Skydive 和开发工具，飞书应用绑定及收件预检通过。未安装或重启服务。"
   exit 0
 fi
 swiftc Desk.swift -o "$build/数字员工工作台"
@@ -74,4 +74,4 @@ PLIST
 launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
 bash service.sh start
 echo "工作台已启动。请确认 Mac 已允许 FeishuSkydive 使用辅助功能，并在「指令与记忆」中核对后保存并同步。"
-echo "检查运行状态请执行 bash service.sh status"
+echo "同步后执行 /usr/bin/python3 scripts/verify.py --wait-reply 验收，日常查看状态用 bash service.sh status"

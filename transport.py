@@ -43,6 +43,22 @@ def verify(cfg):
         raise RuntimeError('飞书 CLI 当前应用和安装时绑定的应用不同')
 
 
+def check_events(app):
+    """Ask the CLI about the published event without starting a second listener."""
+    if (app.get('callback_info') or {}).get('callback_type') not in (None, '', 'websocket'):
+        raise RuntimeError('请在飞书「事件与回调」改用长连接接收事件，发布版本后再检查。')
+    try:
+        result = invoke(['event', 'consume', 'im.message.receive_v1', '--as', 'bot', '--dry-run'])
+        decision = result['data']['decision']
+        if (decision['status'] != 'ready' or result.get('dry_run') is not True
+                or decision.get('event_key') != 'im.message.receive_v1'
+                or decision.get('identity') != 'bot'):
+            raise ValueError()
+    except (RuntimeError, ValueError, TypeError, KeyError, subprocess.TimeoutExpired) as exc:
+        raise RuntimeError('收件预检未通过。检查长连接、im.message.receive_v1 事件及发布状态，'
+                           '运行 lark-cli event consume im.message.receive_v1 --as bot --dry-run 查看原因。') from exc
+
+
 def bind():
     try:
         auth = invoke(['auth', 'status', '--json'])
@@ -54,17 +70,27 @@ def bind():
     identity = (auth.get('identities') or {}).get('user') or {}
     if not identity.get('openId'):
         raise RuntimeError('请由应用所有者执行 lark-cli auth login。')
-    app = get('application/v6/applications/'+aid, lang='zh_cn', user_id_type='open_id')['app']
+    try:
+        app = get('application/v6/applications/'+aid, lang='zh_cn', user_id_type='open_id')['app']
+    except (KeyError, RuntimeError) as exc:
+        raise RuntimeError('无法读取飞书应用信息，请检查 application:application:self_manage、应用发布状态和网络。') from exc
     owner = app['owner']['owner_id']
     if not USER.fullmatch(owner) or owner != identity.get('openId'):
         raise RuntimeError('请使用应用所有者的飞书账号配置 CLI')
-    scopes = [s['scope'] for s in app['scopes']]
+    scopes = {s['scope'] for s in app['scopes'] if 'tenant' in s.get('token_types', ['tenant'])}
     if 'im:message:send_as_bot' not in scopes:
         raise RuntimeError('请开通 im:message:send_as_bot 权限并发布应用版本。')
     cfg = json.loads(CONFIG.read_text()) if CONFIG.exists() else dict(app=aid, owner=owner)
     if cfg['app'] != aid or cfg['owner'] != owner:
         raise RuntimeError('飞书应用或所有者与已有配置不一致，已保留原绑定。')
-    info = get('bot/v3/info')
+    check_events(app)
+    optional = {'im:message.group_at_msg:readonly', 'im:message:readonly', 'im:chat:read', 'im:resource'}
+    if optional - scopes:
+        print('请核对群聊、消息读取与附件权限，应用未列出', ', '.join(sorted(optional - scopes)), file=sys.stderr)
+    try:
+        info = get('bot/v3/info')
+    except (KeyError, RuntimeError) as exc:
+        raise RuntimeError('无法读取机器人信息，请检查机器人能力、application:bot.basic_info:read 和发布状态。') from exc
     cfg.update(bot=info['open_id'], cli=str(Path(CLI).absolute()),
                history='im:message.group_msg' in scopes)
     cfg['name'] = info['app_name']
