@@ -63,7 +63,13 @@ This reuses an existing CLI or installs a checksum-verified [official build](htt
 
 For a new profile, sign in as the app owner with `lark-cli auth login --scope auth:user.id:read`, then run `lark-cli auth status`. If publication is required first, retry after publishing. The CLI checks the owner's identity. The worker sends and receives as the bot.
 
-In the [Feishu developer console](https://open.feishu.cn/app), check the matching app ID and enable the bot capability. Grant the following **app identity** permissions.
+In the [Feishu developer console](https://open.feishu.cn/app), check the matching app ID and enable the bot capability. **Import all Worker Desk scopes at once.** Copy the entire [feishu-scopes.json](feishu-scopes.json) file or run this from the repository root.
+
+```bash
+pbcopy < feishu-scopes.json
+```
+
+Open **Permissions & Scopes → Batch Actions → Batch import/export scopes → Import**. Paste the JSON, select **Next, Review New Scopes**, review the tenant scopes and confirm. Existing grants stay in place. Skip the import if all scopes are already active. Check your data policy first. Full context stores authorized group messages on this Mac, including messages that do not mention the bot.
 
 | Purpose | Scopes |
 | --- | --- |
@@ -72,9 +78,10 @@ In the [Feishu developer console](https://open.feishu.cn/app), check the matchin
 | Message details and chat info | `im:message:readonly`, `im:chat:read` |
 | Explicit group mentions | `im:message.group_at_msg:readonly` |
 | Images and files | `im:resource` |
-| Optional full group history | `im:message.group_msg` |
+| Group members and bots | `im:chat.members:read` |
+| Live group context and history | `im:message.group_msg` stores ordinary messages locally within the allowed scope. Only direct messages and explicit @mentions trigger tasks. |
 
-Under Events & Callbacks, select a long connection and subscribe to `im.message.receive_v1`. Do not replace an existing webhook without the owner's agreement. Publish a version that includes the owner in the availability range. Wait for any required approval. Test privately before joining a group.
+Under Events & Callbacks, select a long connection and subscribe to `im.message.receive_v1`. Do not replace an existing webhook without the owner's agreement. If changes are pending, review them and publish a version that includes the owner in the availability range. Skip publishing if already effective. Wait for any required approval. Test privately before joining a group.
 
 ## 4. Check and install
 
@@ -83,16 +90,16 @@ SKYDIVE_WORKER_LANG=en bash install.sh --check && SKYDIVE_WORKER_LANG=en bash in
 bash service.sh status
 ```
 
-The preflight checks the app binding, bot, scopes and published event. Installation compiles and signs the app and starts a per-user login service. Never leave a second event consumer running.
+The preflight checks the app binding, bot, scopes and published event. It lists missing app scopes together. For full functionality, import the same file and repeat the check once approved. A successful private chat test alone does not check group access. Installation compiles and signs the app and starts a per-user login service. Never leave a second event consumer running.
 
 Use the **English** or **中文** button at the top right of Worker Desk to switch instantly. Your choice persists across launches. A fresh install uses the matching instructions template. For Chinese use `zh` instead of `en`. Without an override a new installation uses Chinese on a Chinese Mac and English otherwise. Upgrades preserve the selected language. Older installations default to Chinese. Switching the UI does not translate existing instructions, knowledge, chats or memory. The CLI, some diagnostics and the internal Skydive alert use Chinese. The English template explains that alert.
 
 ## 5. Authorize and sync
 
 1. In **System Settings → Privacy & Security → Accessibility**, enable **FeishuSkydive**. If missing, click **+** and use ⌘⇧G to add `~/Applications/FeishuSkydive.app`. Re-add it after a signing change if necessary.
-2. Keep ChatGPT open. Close any open editor for native Skydive instructions after saving your changes.
-3. In **Worker Desk → Instructions & Memory**, review the three tabs. Choose **Save and sync** and have the owner authenticate in the macOS prompt. Wait until verification succeeds.
-4. If native instructions differ, preserve them. Review and merge the text with the owner first. Ensure identical combined text before retrying. Never clear existing memory to bypass the conflict.
+2. Keep ChatGPT open. Copy anything you want to keep from the native Skydive editor into the workbench first.
+3. In **Worker Desk → Instructions & Memory**, review all three sections. **Save and sync** replaces Skydive custom instructions in ChatGPT, including any unsaved text in that editor. Anyone with access to the unlocked desktop can do this without a Mac password.
+4. Wait for Worker Desk to verify the saved text. If it cannot confirm that Settings closed, click **Back to app** in ChatGPT.
 
 ## 6. Verify a real reply
 
@@ -101,6 +108,14 @@ Use the **English** or **中文** button at the top right of Worker Desk to swit
 ```
 
 Allow 20 seconds for readiness. Keep the process running and immediately show the owner the generated line containing a unique test ID and the question. The owner has three minutes to send the entire line by private Feishu chat to the named bot. Do not send as the bot. Check the exact reply **42** under that message in Feishu and wait for the verifier to succeed. Report the checkout, bot name, service state, sync status and verification result. Report an unverified installation honestly.
+
+### Schedule work
+
+Once a chat appears, open **Schedule → Add schedule**. Enter a title and prompt, then select a group or direct chat for the result. Use the Mac’s local time. Choose one run or a daily, weekly or monthly schedule with a start and an inclusive end. Select the weekday separately for weekly tasks. Click a title to edit or delete it. No additional service or permissions are needed.
+
+Keep the Mac and Worker Desk running. At the scheduled time, Skydive receives the prompt and a reference number. It should reply on the matching local entry in the chosen chat. Blocked tasks can remain pending. Upgrades preserve your instructions. The [English template](WORK_RULES.en.md) includes a paragraph on managing schedules.
+
+**Weekly review** runs on Mondays at 4 a.m. local time. It keeps the summary and daily details in **Work log → Archived** on this Mac. ToDo items with no update for more than 72 hours are flagged. Skydive is instructed to ask the requester in the original conversation whether the work is still needed, even when there is nothing to archive. It should leave unanswered items open and avoid repeated reminders. Select **Reply** before adding a to-do to link the original message. Edit or delete the built-in schedule under **Schedule**.
 
 ### Recovery
 

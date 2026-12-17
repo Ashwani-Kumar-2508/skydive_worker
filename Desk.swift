@@ -1,6 +1,5 @@
 import AppKit
 import WebKit
-import LocalAuthentication
 
 // The bundled document communicates only over the parent process's pipes.
 final class Desk: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate, NSApplicationDelegate {
@@ -111,23 +110,7 @@ final class Desk: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDe
         }
         guard var data = try? JSONSerialization.data(withJSONObject:body) else { return }
         data.append(10)
-        let request = data
-        // Authenticate this exact, immutable settings change. Never unlock future saves.
-        if op == "save" {
-            let context = LAContext()
-            context.evaluatePolicy(.deviceOwnerAuthentication,
-                                   localizedReason:localized("保存工作指令和知识库并同步到 Skydive")) { ok, _ in
-                DispatchQueue.main.async {
-                    guard ok else {
-                        self.deliver(["id":id,"error":"未通过本机验证，工作指令和知识库未更改。"])
-                        return
-                    }
-                    self.forward(request)
-                }
-            }
-            return
-        }
-        forward(request)
+        forward(data)
     }
     func forward(_ request: Data) {
         writeQueue.async { FileHandle.standardOutput.write(request) }

@@ -33,6 +33,9 @@ class TestDesk(unittest.TestCase):
         self.cfg = dict(app='cli_demo', bot='ou_bot', owner='ou_owner', name='数字员工')
         self.db = Path(tmp.name)/'test.db'
         self.desk = Desk(self.cfg, self.db)
+        recalls = patch.object(self.desk, 'sync_recalls',return_value=set())
+        recalls.start()
+        self.addCleanup(recalls.stop)
         self.window = Mock()
         self.request = dict(op='send', chat='oc_a', mid='om_1', key='c'*32, kind='text', text='测试')
 
@@ -52,6 +55,64 @@ class TestDesk(unittest.TestCase):
         for change in (dict(sender_type='bot'),dict(message_id='--help'),dict(chat_id='other'),
                        dict(sender_type='app'),dict(type='fake')):
             self.assertFalse(fs.accept(dict(group,**change),self.cfg))
+
+    @patch('sky.synced', return_value=True)
+    @patch('sky.prepare')
+    @patch('sky.notify')
+    def test_live_group_context_is_visible_but_only_mention_notifies(self, notify, prepare, synced):
+        self.cfg.update(everyone=True, history=True)
+        group = event(chat_type='group', sender_id='ou_b', content='明天改为下午两点')
+        self.assertTrue(self.desk.receive(group))
+        self.assertFalse(self.desk.receive(group))
+        self.assertTrue(self.desk.receive(dict(group,message_id='om_2',content='@数字员工',
+                                               mentions=[dict(id='ou_else')])))
+        self.assertFalse(self.desk.wake.is_set())
+        self.assertFalse(bot.remind(self.desk,self.window))
+        self.assertEqual(self.desk.preview_clear()['pending'],0)
+        with self.assertRaises(Feedback):
+            self.desk.action(self.request)
+        job = dict(group,message_id='om_3',content='按上面改一下 @数字员工',
+                   mentions=[dict(id='ou_bot')],reply_to='om_1')
+        self.assertTrue(self.desk.receive(job))
+        self.assertTrue(self.desk.wake.is_set())
+        self.assertTrue(bot.remind(self.desk,self.window))
+        self.assertFalse(bot.remind(self.desk,self.window))
+        notify.assert_called_once_with()
+        snapshot = self.desk.snapshot('oc_a',50)
+        self.assertEqual(snapshot['rooms'][0]['unread'],1)
+        self.assertEqual([m['notice'] for m in snapshot['messages']],['','','sent'])
+        self.assertEqual([m['canreply'] for m in snapshot['messages']],[0,0,1])
+        self.assertEqual(snapshot['messages'][-1]['quoted'],group['content'])
+
+    def test_group_context_scope_and_clear(self):
+        self.cfg.update(history=True)
+        group = event(chat_type='group', sender_id='ou_b', create_time='100')
+        self.assertFalse(self.desk.receive(group))
+        self.cfg['groups'] = ['oc_a']
+        self.assertFalse(self.desk.receive(dict(group,sender_type='app')))
+        self.assertFalse(self.desk.receive(dict(group,chat_type='p2p')))
+        self.assertTrue(self.desk.receive(group))
+        self.assertEqual(self.desk.clear_history(self.desk.preview_clear()['token']),1)
+        self.assertFalse(self.desk.receive(dict(group,message_id='om_late')))
+        self.assertTrue(self.desk.receive(dict(group,message_id='om_new',message_type='file',
+            content='[file: file_demo]',create_time=str(int(time.time()*1000)+1))))
+        self.assertEqual(len(self.messages()),1)
+        self.assertTrue(self.messages()[0]['media'])
+        self.assertFalse(self.messages()[0]['canreply'])
+        self.assertFalse(self.desk.wake.is_set())
+
+    @patch('transport.verify')
+    def test_live_context_reuses_author_only_in_same_chat(self, verify):
+        self.cfg.update(history=True)
+        group = event(chat_type='group')
+        self.desk.receive(dict(group,chat_id='oc_b',message_id='om_other',sender_name='Elsewhere'))
+        self.desk.receive(dict(group,sender_name='Alex'))
+        with self.desk.db() as db:
+            db.execute("UPDATE rooms SET title='Team' WHERE chat='oc_a'")
+        self.desk.receive(dict(group,message_id='om_next'))
+        self.desk.identify('om_next')
+        verify.assert_not_called()
+        self.assertEqual(self.messages()[-1]['author'],'Alex')
 
     def test_seen_and_recovery(self):
         self.assertTrue(self.desk.receive(event()))
@@ -153,7 +214,7 @@ class TestDesk(unittest.TestCase):
         self.assertEqual(json.loads(body)['text'],'@/private/file')
 
     def task(self, text, version=0, done=False, task='a'*32):
-        return self.desk.action(dict(op='journal_save',task=task,body=text,version=version,done=done))
+        return self.desk.action(dict(op='journal_save',task=task,body=text,version=version,done=done))['version']
 
     def test_journal_is_durable(self):
         self.assertEqual(self.task('继续原任务'), 1)
@@ -163,8 +224,9 @@ class TestDesk(unittest.TestCase):
         with self.assertRaises(Feedback):
             self.task('过期数据', 1, True)
         reopened = Desk(self.cfg,self.db)
-        self.assertEqual(reopened.action(dict(op='journal_list')),
-                         [dict(id='a'*32, body='下一步',version=2)])
+        item, = reopened.action(dict(op='journal_list'))
+        self.assertGreater(item.pop('updated'), 0)
+        self.assertEqual(item,dict(id='a'*32,body='下一步',version=2,observed=None,source=None))
         self.assertNotIn('journal', reopened.snapshot('',50))
 
     def test_journal_move_restore_and_order(self):
@@ -361,7 +423,7 @@ class TestSky(unittest.TestCase):
                 sky.load_rules(bad)
 
     @patch('sky.subprocess.run',return_value=Mock(returncode=1,stderr='conflict'))
-    def test_sync_does_not_overwrite_conflicting_rules(self, run):
+    def test_helper_rejection_keeps_local_copy(self, run):
         with tempfile.TemporaryDirectory() as tmp, patch('sky.RULES',Path(tmp)/'rules'):
             sky.RULES.write_text('保留我')
             with self.assertRaisesRegex(sky.Blocked,'conflict'):
@@ -386,6 +448,50 @@ class TestMemory(unittest.TestCase):
     def save(self, value, memory):
         prefs = self.desk.action(dict(op='rules'))
         self.desk.action(dict(op='save', value=value, memory=memory, revision=prefs['revision']))
+
+    @patch('sky.subprocess.run',return_value=Mock(returncode=0,stdout='verified_return_pending',
+                                                  stderr='still_open'))
+    @patch('sky.sys.stderr')
+    def test_verified_content_is_kept_when_back_to_app_fails(self, stderr, run):
+        result = self.desk.action(dict(op='save',value='Updated',memory='KB',
+                                      revision=sky.preferences()['revision']))
+        self.assertEqual(result,dict(returnPending=True))
+        self.assertEqual(sky.preferences()['value'],'Updated')
+        self.assertTrue(sky.synced())
+        result = self.desk.action(dict(op='save_evolution',body='Lesson',version=0))
+        self.assertEqual(result,dict(returnPending=True,version=1))
+        self.assertTrue(sky.synced('Lesson'))
+        self.assertEqual(self.desk.action(dict(op='rules'))['evolution']['body'],'Lesson')
+        self.assertEqual(run.call_count,2)
+
+    @patch('sky.subprocess.run', return_value=Mock(returncode=0, stdout='verified'))
+    def test_restore_only_matching_revision_until_verified(self, run):
+        path = self.rules.with_suffix('.draft.json')
+        path.write_text(json.dumps(dict(value='草稿', revision='stale')))
+        self.assertNotIn('draft', self.desk.action(dict(op='rules')))
+        path.write_text(json.dumps(dict(value='草稿', revision=sky.preferences()['revision'])))
+        run.return_value = Mock(returncode=1,stderr='verify')
+        with self.assertRaisesRegex(sky.Blocked,'verify'):
+            self.save('草稿', '')
+        self.assertEqual(self.desk.action(dict(op='rules'))['draft'], '草稿')
+        self.assertEqual(sky.load_rules(), '原来的规范')
+        run.return_value = Mock(returncode=0,stdout='verified')
+        self.save('草稿', '')
+        self.assertFalse(path.exists())
+        self.assertEqual(sky.load_rules(), '草稿')
+        self.assertTrue(sky.synced())
+
+    @patch('sky.subprocess.run', return_value=Mock(returncode=0, stdout='verified'))
+    def test_full_save_replaces_native_even_after_stamp_loss(self, run):
+        self.rules.with_name('rules.sha256').unlink()
+        self.save('工作台版本','资料')
+        self.assertEqual(json.loads(run.call_args.kwargs['input']),
+                         dict(expected='',value=sky.combine('工作台版本','资料'),mode='replace'))
+        self.assertTrue(sky.synced())
+        self.save('工作台版本','资料')
+        repeat=json.loads(run.call_args.kwargs['input'])
+        self.assertEqual(repeat['mode'],'replace')
+        self.assertEqual(repeat['expected'],repeat['value'])
 
     @patch('sky.subprocess.run', return_value=Mock(returncode=0, stdout='verified'))
     def test_roundtrip_and_clear(self, run):
@@ -437,7 +543,7 @@ class TestMemory(unittest.TestCase):
 
     @patch('sky.subprocess.run')
     def test_stale_settings_do_not_overwrite(self, run):
-        with self.assertRaisesRegex(sky.Blocked,'conflict'):
+        with self.assertRaisesRegex(sky.Blocked,'stale_rules'):
             sky.sync('新规则','背景','stale')
         run.assert_not_called()
 
@@ -454,11 +560,17 @@ class TestMemory(unittest.TestCase):
         self.assertTrue(combined.endswith('项目甲\n项目乙'))
 
     def test_utf8_budget(self):
-        self.assertEqual(sky.BUDGETS, dict(rules=3000, memory=3000, evolution=4000))
-        self.assertEqual(sky.OVERHEAD, 42)
-        fields = ['a'*(3000-sky.OVERHEAD), '知'*1000, '🤖'*1000]
+        self.assertEqual(sky.BUDGETS, dict(rules=3000, memory=2900, evolution=4000))
+        self.assertEqual(sky.HEADER_RESERVE, 100)
+        self.assertEqual(sky.LIMIT, 10000)
+        self.assertEqual(sky.preferences()['overhead'], 100)
+        fields = ['工'*1000, '知'*966+'ab', '🤖'*1000]
         full = sky.combine(*fields)
-        self.assertEqual(len(full.encode()), 10000)
+        self.assertEqual(len(full.encode()), 9900 + len((sky.MEMORY_BREAK + sky.EVOLUTION_BREAK).encode()))
+        self.assertLessEqual(len(full.encode()), 10000)
+        with patch.object(sky, 'EVOLUTION_BREAK', 'h'*101):
+            with self.assertRaisesRegex(sky.Blocked, 'rules'):
+                sky.combine(*fields)
         for i, name in enumerate(('rules','memory','evolution')):
             extra = fields.copy()
             extra[i] += 'a'
@@ -472,7 +584,7 @@ class TestMemory(unittest.TestCase):
         old = self.desk.action(dict(op='rules'))
         self.assertEqual(self.desk.action(dict(op='save_evolution',body=text,version=0)),1)
         request = json.loads(run.call_args.kwargs['input'])
-        self.assertEqual(request,dict(expected='原来的规范',value='原来的规范'+sky.EVOLUTION_BREAK+text))
+        self.assertEqual(request,dict(mode='memory',expected='原来的规范',value='原来的规范'+sky.EVOLUTION_BREAK+text))
         self.desk.action(dict(op='journal_save',version=0,task='c'*32,body='待办',done=False))
         self.desk.cfg.update(owner='ou_owner')
         self.desk.receive(event())
@@ -485,7 +597,7 @@ class TestMemory(unittest.TestCase):
         self.assertFalse(sky.synced())
         self.desk.action(dict(op='save_evolution',body='',version=1))
         self.assertEqual(json.loads(run.call_args.kwargs['input']),
-                         dict(expected=request['value'],value=request['expected']))
+                         dict(mode='memory',expected=request['value'],value=request['expected']))
         self.assertTrue(sky.synced())
 
     @patch('sky.subprocess.run',return_value=Mock(returncode=1,stderr='conflict'))
@@ -536,7 +648,7 @@ class TestMemory(unittest.TestCase):
         self.assertEqual(prefs['memory'], '旧知识')
         self.save('新规则', prefs['memory'])
         self.assertEqual(json.loads(run.call_args.kwargs['input']),
-                         dict(expected=original,value=sky.combine('新规则','旧知识','旧经验')))
+                         dict(mode='replace',expected=original,value=sky.combine('新规则','旧知识','旧经验')))
         self.assertTrue(sky.synced('旧经验'))
 
     @patch('sky.subprocess.run', return_value=Mock(returncode=0,stdout='verified'))
@@ -559,7 +671,7 @@ class TestMemory(unittest.TestCase):
         self.desk.action(dict(op='save_evolution',body='经验二',version=1))
         self.assertEqual(self.desk.action(dict(op='rules'))['evolution']['body'],'经验二')
         self.assertEqual(json.loads(run.call_args.kwargs['input']),
-                         dict(expected=sky.combine('工作指令','知识库条目','经验一'),
+                         dict(mode='memory',expected=sky.combine('工作指令','知识库条目','经验一'),
                               value=sky.combine('工作指令','知识库条目','经验二')))
 
 

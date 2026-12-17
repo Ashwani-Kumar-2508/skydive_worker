@@ -36,7 +36,7 @@ class TestPostFiles(unittest.TestCase):
     def test_manifest_before_notification(self, get, verify):
         get.return_value = dict(items=[post()])
         observed = []
-        with patch('sky.synced', return_value=True), patch('sky.prepare'), \
+        with patch('transport.recalled',return_value=set()), patch('sky.synced', return_value=True), patch('sky.prepare'), \
              patch('sky.notify', side_effect=lambda: observed.extend(self.messages())):
             self.assertTrue(bot.remind(self.desk, Mock()))
         self.assertEqual(observed[0]['text'], 'Review the documents')

@@ -33,6 +33,7 @@ https://github.com/user-attachments/assets/1747b48d-72d7-4c16-9e68-9cac5db12da8
 | --- | --- |
 | **Chat** | A short alert brings Skydive back to the conversation. It can read earlier messages and quotes, ask a question or send files in reply. |
 | **Work queue and log** | Each to-do records who asked, where the work stands and what comes next. The instructions call for a final reply even if a task fails or gets canceled. Once delivery is confirmed, the worker checks it off. |
+| **Schedule** | Ask for a Monday report for the next six months. Skydive can schedule the work, change it later and report back to the chosen group or direct chat. |
 | **Self-Evolving Memory** | Skydive can turn a lesson into a reusable check and revise it as it learns more. |
 
 The queue keeps unfinished work visible. Skydive decides when to switch tasks. A follow-up can arrive too late to stop an action already in progress.
@@ -84,7 +85,7 @@ message. Report the install path, checks and any remaining blockers.
 
 ## Memory and roadmap
 
-The work log tracks open tasks separately from completed work. Instructions and the knowledge base are owner-managed. Self-Evolving Memory holds reusable lessons. The three sections share a 10,000-byte UTF-8 budget, split into 3,000, 3,000 and 4,000 bytes respectively. Use the [English instructions template](WORK_RULES.en.md) as a starting point.
+The work log tracks open tasks separately from completed work. Instructions and the knowledge base are owner-managed. Self-Evolving Memory holds reusable lessons. The three sections allow 3,000, 2,900 and 4,000 UTF-8 bytes respectively. The remaining 100 bytes cover headings and line breaks. Use the [English instructions template](WORK_RULES.en.md) as a starting point.
 
 - [x] Feishu messages, replies, attachments, the work log and Self-Evolving Memory
 - [ ] Optional Octer cloud RSIaaS integration for recursive self-improvement

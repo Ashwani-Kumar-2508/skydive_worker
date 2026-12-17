@@ -19,7 +19,7 @@ appdir="$HOME/Applications/FeishuSkydive.app"
 state="$HOME/Library/Application Support/FeishuSkydive"
 build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
-install -m 600 bot.py sky.py transport.py workbench.py desk.html desk.en.json "$build/"
+install -m 600 bot.py sky.py transport.py workbench.py schedules.py desk.html desk.en.json feishu-scopes.json "$build/"
 if [ -f "$state/config.json" ]; then
   cp "$state/config.json" "$build/"
 fi
@@ -62,7 +62,7 @@ fi
 bash service.sh stop
 printf %s "$language" > "$state/ui-language"
 install -m 700 "$build/数字员工工作台" "$build/SyncRules" "$build/FocusSky" "$state/"
-install -m 600 "$build/"*.py "$build/config.json" "$build/desk.html" "$build/desk.en.json" "$state/"
+install -m 600 "$build/"*.py "$build/config.json" "$build/desk.html" "$build/desk.en.json" "$build/feishu-scopes.json" "$state/"
 agent="$HOME/Library/LaunchAgents/$label.plist"
 mkdir -p "$HOME/Library/LaunchAgents"
 cat > "$agent" <<PLIST

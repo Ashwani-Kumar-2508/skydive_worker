@@ -42,6 +42,7 @@ class TestLanguage(unittest.TestCase):
         labels += re.findall(r'(?:aria-label|placeholder)="([^"]+)"', template)
         labels += re.findall(r'localized\("([^"]+)"\)', (ROOT / 'Desk.swift').read_text())
         labels += re.findall(r"raise Feedback\('([^']+)'", (ROOT / 'workbench.py').read_text())
+        labels += re.findall(r"raise Invalid\('([^']+)'", (ROOT / 'schedules.py').read_text())
         for value in labels:
             if re.search('[一-龥]', value):
                 self.assertTrue(catalog.get(html.unescape(value)), value)

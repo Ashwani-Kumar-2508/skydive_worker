@@ -8,27 +8,29 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import schedules
 import sky
 import transport as fs
 from workbench import Desk, Feedback
 
 ERRORS = {
     'rules': '请检查工作指令是否为空或超出总额度。',
-    'rules_limit': '工作指令连同分隔标题不能超过 3000 字节。',
-    'memory_limit': '知识库不能超过 3000 字节。',
+    'rules_limit': '工作指令不能超过 3000 字节。',
+    'memory_limit': '知识库不能超过 2900 字节。',
     'evolution_limit': '请将自进化记忆精简到 4000 字节以内。',
     'owner_sync': '请先由本人核对工作指令和知识库，点击「保存并同步」。',
     'heading': '请移除正文中与系统分隔标题相同的文字。',
     'rule_secret': '检测到疑似凭据，请移除并改用 Mac 的「密码」App。',
-    'conflict': 'Skydive 已有其他指令，已保留。请先在原生设置中合并并核对，再保存相同内容。',
+    'conflict': '原生指令有变化。请先在工作指令中点「保存并同步」，再保存记忆。',
+    'stale_rules': '工作台本地指令已有新版本。请先复制草稿，重新打开后核对。',
     'editing': '请先保存或关闭 Skydive 正在编辑的指令。',
     'accessibility': '请在 macOS 辅助功能中允许 FeishuSkydive。',
     'closed': '请先打开 ChatGPT。',
     'activate': '无法将 ChatGPT 切到前台。请先打开 ChatGPT 主窗口，再重试保存。',
     'settings_page': '未找到 Skydive 设置入口。请先在 ChatGPT 设置中打开 Skydive，再重试。',
-    'skydive_page': 'Skydive 设置页未加载完成，请稍后重试。',
+    'skydive_page': '未能切换到 Skydive。请在 ChatGPT 设置中选择 Skydive，再点保存并同步。',
     'editor': '未能打开 Skydive 自定义指令编辑框，工作台草稿已保留。',
-    'button': '未能操作 Skydive 设置页面的按钮。请核对原生指令后重试。',
+    'button': '未确认保存窗口已关闭。请核对 Skydive 编辑框中的内容，保存后再回工作台同步。',
     'write': 'Skydive 编辑框中的内容与草稿不一致，已停止保存。请检查原生编辑框。',
     'verify': '已点击保存，但回读的指令与草稿不一致。请核对 Skydive 自定义指令。',
     'sync_timeout': '同步 Skydive 设置超时，草稿已保留。请核对原生指令后重试。',
@@ -90,10 +92,14 @@ class Window:
 def remind(desk, window):
     """Only serialize access to the composer. Never wait for a task result."""
     with desk.db() as db:
-        m = db.execute("""SELECT mid,chat,kind,resource FROM messages WHERE notice='pending' AND NOT handled
+        m = db.execute("""SELECT mid,chat,kind,resource,thread_id FROM messages WHERE notice='pending' AND NOT handled
                           ORDER BY stamp,rowid LIMIT 1""").fetchone()
     if not m or not window.ready.is_set():
         return False
+    if desk.sync_recalls([(m['chat'],m['mid'])]):
+        return True
+    if m['thread_id']:
+        desk.refresh_thread(m['chat'], m['thread_id'], live=True)
     # A live post event can be flattened to text. Fetch its manifest before
     # alerting Skydive. If Feishu is slow or unavailable, allow an in-app retry.
     if m['kind'] == 'post' and not m['resource']:
@@ -114,7 +120,10 @@ def remind(desk, window):
         result = 'uncertain'
         try:
             window.post(window.proc, {'show':True})
-            sky.notify()
+            if schedules.is_run(m):
+                sky.notify(schedules.instruction(m))
+            else:
+                sky.notify()
             result = 'sent'
         except sky.Blocked as exc:
             if str(exc) in ('draft','closed','window','focus','accessibility'):
@@ -122,8 +131,44 @@ def remind(desk, window):
             raise
         finally:
             with desk.db() as db:
-                db.execute("UPDATE messages SET notice=? WHERE mid=?", (result,m['mid']))
+                if m['chat'] is None and result == 'sent':
+                    # A local review has no Feishu message or reply target.
+                    db.execute("DELETE FROM messages WHERE mid=? AND chat IS NULL", (m['mid'],))
+                else:
+                    db.execute("UPDATE messages SET notice=? WHERE mid=? AND notice='sending'", (result,m['mid']))
     return True
+
+
+def watch_recalls(desk):
+    # The CLI event stream only exposes receive events. Reconcile outstanding
+    # requests independently, including after downtime and while Skydive is busy.
+    while os.getppid()>1:
+        try:
+            desk.sync_recalls()
+        except Exception as exc:
+            fs.log('recall_error '+type(exc).__name__)
+        time.sleep(15)
+
+
+def watch_threads(desk):
+    """Rotate groups independently of the push listener and the Skydive composer."""
+    positions = {}
+    while os.getppid()>1:
+        try:
+            with desk.db() as db:
+                chats = [r[0] for r in db.execute("""SELECT chat FROM rooms WHERE kind='group'
+                         AND EXISTS(SELECT 1 FROM messages m WHERE m.chat=rooms.chat)""")
+                         if desk.cfg.get('everyone') or r[0] in desk.cfg.get('groups', [])]
+            for chat in chats:
+                try:
+                    positions[chat] = desk.poll_threads(chat, *positions.get(chat, ()))
+                except Exception as exc:
+                    fs.log('thread_poll_error '+type(exc).__name__)
+                if len(chats)>1:
+                    time.sleep(2)
+        except Exception as exc:
+            fs.log('thread_watch_error '+type(exc).__name__)
+        time.sleep(60)
 
 
 def main():
@@ -145,6 +190,8 @@ def main():
 
     def receive(event):
         if desk.receive(event):
+            if event.get('thread_id') and event['chat_type']=='group' and not fs.is_request(event,cfg):
+                workers.submit(desk.refresh_thread,event['chat_id'],event['thread_id'],live=True)
             workers.submit(identify,event['message_id'])
 
     with desk.db() as db:
@@ -154,10 +201,18 @@ def main():
                 workers.submit(identify, previous['mid'], True)
     background(window.supervise)
     background(fs.watch,cfg,receive)
+    background(watch_recalls,desk)
+    if cfg.get('history'):
+        background(watch_threads,desk)
     fs.log('service_start')
     while os.getppid()>1:
         desk.wake.clear()
         again = False
+        try:
+            with desk.db() as db:
+                schedules.enqueue(db)
+        except Exception as exc:
+            fs.log('schedule_error '+type(exc).__name__)
         try:
             tree = sky.ax()
             fs.status['skydive'] = sky.readiness(tree)
@@ -173,6 +228,7 @@ def main():
                 """SELECT COUNT(CASE WHEN notice='pending' THEN 1 END),
                           COUNT(CASE WHEN notice='uncertain' THEN 1 END) FROM messages WHERE NOT handled""").fetchone()
             fs.status['rules'] = sky.synced(desk.evolution(db)['body'])
+        fs.status['rules_draft'] = bool(sky.recovery())
         fs.status['window'] = window.ready.is_set()
         tmp = Path('status.tmp')
         tmp.write_text(json.dumps(dict(fs.status, updated=int(time.time()))))

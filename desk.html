@@ -7,7 +7,7 @@
 :root{--ink:#1d2d37;--sub:#556877;--line:#dde4e8;--accent:#006d65;--mist:#e0f2ee;--paper:#f5f8f9;--warm:#946023}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font:14px/1.5 -apple-system,"PingFang SC",sans-serif;caret-color:var(--accent);display:grid;grid-template-rows:62px minmax(0,1fr);height:100vh}
-main{display:grid;grid-template-columns:clamp(210px,22%,320px) minmax(400px,1fr) clamp(246px,26%,430px)}
+main{display:grid;grid-template-columns:clamp(190px,20%,310px) minmax(0,1fr) clamp(282px,32%,560px)}
 button,textarea{font:inherit;color:inherit;border:none;background:none}
 button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 9px;border-radius:7px;min-height:30px;flex-shrink:0}
 button:hover{background:#eaf0f3}
@@ -88,19 +88,71 @@ footer button{font-size:13px;color:var(--sub)}
 .attachment>svg{padding:8px;background:#e7f1f1;color:var(--accent)}
 .attachment button{font-size:18px;color:var(--sub);min-height:24px;padding:1px 6px}
 .attachment button:hover{color:#9a352e;background:#fbe8e6}
-#logTabs{margin:12px 14px 8px;background:#edf1f2;flex:none}
-#logTabs button{flex:1;font-size:13px}
-#journal{min-height:0;flex:1;overflow:auto;padding:0 14px 14px}
+#members{color:var(--accent);white-space:nowrap}
+#scheduleDialog{width:min(530px,92vw);padding:18px 20px;max-height:94vh;overflow:auto}
+#scheduleDialog:has(#scheduleList:not([hidden])){width:min(734px,94vw)}
+#scheduleList{margin-top:12px;max-height:62vh;overflow:auto;overscroll-behavior:contain}
+.scheduleRow{display:grid;grid-template-columns:minmax(0,1fr) 204px 154px;align-items:center;gap:14px;width:100%;text-align:left;padding:10px 12px}
+.scheduleHead{position:sticky;top:0;background:var(--paper);border-radius:6px;padding-block:7px;font-size:12px;color:var(--sub);font-weight:550}
+#scheduleList button{border-radius:0;border-bottom:1px solid var(--line)}
+#scheduleList button:last-child{border-bottom:none}
+#scheduleList button:focus-visible{outline-offset:-2px}
+.scheduleRow .subject{overflow-wrap:anywhere;font-weight:550}
+.scheduleRow .timing,.scheduleRow time{font-size:13px;font-variant-numeric:tabular-nums}
+.scheduleRow .timing{color:var(--sub)}
+.scheduleRow time{color:var(--accent);font-weight:550}
+#scheduleList .empty{padding:32px}
+#scheduleEditor{display:grid;gap:11px;margin-top:10px}
+#scheduleEditor label{display:grid;gap:4px;min-width:0;font-size:13px;font-weight:550}
+#scheduleEditor :is(input,select,textarea){width:100%;min-width:0;font:400 14px/1.5 -apple-system,"PingFang SC",sans-serif;border:1px solid #bccbd1;border-radius:7px;padding:6px 9px;color:var(--ink);background:white;min-height:34px}
+#scheduleEditor :is(input,select,textarea):focus{border-color:var(--accent);outline:1px solid var(--accent)}
+#scheduleEditor textarea{height:clamp(76px,14vh,132px);resize:vertical}
+#scheduleEditor .row label{flex:1}
+#scheduleError,#scheduleRemove{color:#ad3029}
+#scheduleError:not(:empty){margin-top:8px}
+#scheduleConfirm{color:white;background:#ad3029}
+#scheduleConfirmText{overflow-wrap:anywhere;margin:16px 0}
+#memberDialog{width:min(610px,92vw);padding:15px 18px}
+#memberStatus{margin:1px 0 9px}
+#memberList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;list-style:none;overflow:auto;overscroll-behavior:contain;max-height:round(down,min(68vh,608px),32px);margin:0;padding:0}
+#memberList li{min-width:0;height:32px;padding:4px 3px;border-top:1px solid var(--line);gap:7px;font-size:13px}
+#memberList .face{width:22px;height:22px;font-size:11px}
+#memberList .mini{color:var(--accent);flex:none;font-size:11px}
+#memberList button{font-size:15px;color:var(--accent);min-height:24px;padding:0 6px}
+#logTabs{margin:8px 12px 4px;background:#edf1f2;flex:none}
+#logTabs button{flex:1;font-size:13px;padding:4px 8px}
+#journal{min-height:0;flex:1;overflow:auto;padding:0 11px 10px;font-size:13px}
 #entries:empty::after{display:block;content:'暂无待办';padding:24px 0;text-align:center;color:var(--sub);font-size:13px}
 #entries.done:empty::after{content:'暂无已完成的工作'}
 :lang(en) #entries:empty::after{content:'No open tasks'}
 :lang(en) #entries.done:empty::after{content:'No completed tasks'}
-.task{display:flex;align-items:flex-start;gap:8px;padding:11px 3px;border-bottom:1px solid #e5eaeb}
-.task input{accent-color:var(--accent);width:17px;height:17px;flex:none;margin:4px 0 0;cursor:pointer}
-.task textarea,.task p{flex:1;min-width:0;font:inherit;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.task{display:flex;align-items:flex-start;gap:6px;padding:7px 2px;border-bottom:1px solid #e5eaeb}
+.task input{accent-color:var(--accent);width:16px;height:16px;flex:none;margin:2px 0 0;cursor:pointer}
+.task textarea,.task p{flex:1;min-width:0;font:inherit;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 .task textarea{padding:0 3px;border-radius:4px;background:transparent;overflow:hidden}
 .task textarea:focus{background:white;box-shadow:0 0 0 2px #8bbcb4}
 .task p{color:#52616b;padding:0 3px}
+#logTabs button{padding-inline:4px}
+.task time{position:absolute;top:0;left:3px;font-size:11px;line-height:19px;color:var(--sub);cursor:default;user-select:none}
+.task time:empty{display:none}
+.task :is(textarea,p){text-indent:var(--stamp,0px)}
+.taskBody{position:relative;flex:1;min-width:0}.stale{display:flex;align-items:center;gap:6px;color:var(--warm);font-size:11px;font-weight:550;padding:2px 3px;flex-wrap:wrap}
+.stale button{font-size:12px;color:var(--accent);padding:0;min-height:20px}
+#archiveStart{margin:0 12px 7px;background:var(--mist);color:var(--accent);font-size:13px;font-weight:550}
+#archiveStart:hover{background:#cdeae4}
+#summaryPanel{grid-column:1/3;display:flex;flex-direction:column;min-height:0;padding:18px 20px;gap:14px}
+#summaryText{flex:1;min-height:0;border:1px solid #bdcbd1;border-radius:10px;padding:14px}
+#summaryText:focus{border-color:var(--accent)}
+#summaryError{color:#944121}
+.archiveLink{width:100%;text-align:left;justify-content:flex-start;border-bottom:1px solid var(--line);padding:12px 6px;line-height:1.6;overflow-wrap:anywhere}
+#archiveDialog{max-height:85vh;overflow:hidden;padding:0}
+#archiveDialog>.row{padding:14px 20px;border-bottom:1px solid var(--line)}
+#archiveContents{max-height:calc(85vh - 72px);overflow:auto;padding:0 22px 22px;user-select:text}
+#archiveContents h3{font-size:14px;margin:20px 0 8px;color:var(--accent)}
+#archiveContents p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;min-width:0}
+#archiveDays p{margin-top:7px}
+#archiveDays time{margin-right:8px}
+#archiveBody{padding:12px 14px;background:var(--paper);border-radius:9px}
 #addTask{color:var(--accent);width:100%;justify-content:flex-start;padding:8px 4px;gap:9px;margin-top:5px}
 #addTask::before{content:'+';font-size:19px;width:17px}
 #saved{font-size:12px;color:var(--sub)}
@@ -129,6 +181,7 @@ dialog::backdrop{background:#18293245}
 <div class="brand"><svg viewBox="0 0 28 28"><path d="M4 14a10 10 0 1 1 5 8.66L4 24l1.3-5"/><path d="M9 14l3 3 7-7" stroke-width="2.4"/></svg></div>
 <h1 id="name" class="cut">数字员工工作台</h1>
 <span class="push sub" id="feishu"></span><span id="sky" class="sub"></span>
+<button id="schedule" data-icon="calendar">日程</button>
 <button id="settings" data-icon="settings">指令与记忆</button>
 <button id="language" class="mini"></button>
 </header>
@@ -136,7 +189,9 @@ dialog::backdrop{background:#18293245}
 <nav><div class="heading"><h2>会话</h2><span class="push sub" id="total"></span></div><div id="rooms"></div>
 <button id="clearHistory" data-icon="trash" disabled>清空聊天记录</button></nav>
 <section>
-<div class="heading"><h2 id="title" class="cut">消息</h2><button id="history" class="push mini" data-icon="history" hidden>查看历史</button></div>
+<div class="heading"><h2 id="title" class="cut">消息</h2><span class="push"></span>
+<button id="members" class="mini" data-icon="group" hidden>群成员</button>
+<button id="history" class="mini" data-icon="history" hidden>查看历史</button></div>
 <div id="stream" aria-label="聊天记录" tabindex="0"></div>
 <div id="composer" hidden>
 <div id="to" class="cut"></div>
@@ -147,13 +202,53 @@ dialog::backdrop{background:#18293245}
 <button id="send" class="primary push" data-icon="send">发送</button></footer>
 </div>
 </section>
+<div id="summaryPanel" hidden>
+<div class="row"><h2>工作总结</h2><span class="sub push" id="summaryRange"></span></div>
+<textarea id="summaryText" placeholder="对照右侧已完成的工作，写下总结和经验。" aria-label="工作总结"></textarea>
+<p id="summaryError" role="alert" class="sub"></p>
+<div class="row"><button id="summaryCancel" class="push">取消</button><button id="archiveCommit" class="primary" disabled>总结并归档</button></div>
+</div>
 <aside><div class="heading"><span data-icon="note"></span><h2>工作日志</h2><span class="push" id="saved">自动保存</span></div>
 <div id="logTabs" class="tabs" role="group" aria-label="工作日志">
 <button id="todoTab" aria-pressed="true" aria-controls="entries">ToDo</button>
-<button id="doneTab" aria-pressed="false" aria-controls="entries">已完成</button></div>
+<button id="doneTab" aria-pressed="false" aria-controls="entries">已完成</button>
+<button id="archiveTab" aria-pressed="false" aria-controls="entries">已归档</button></div>
+<button id="archiveStart" hidden>总结归档</button>
 <div id="journal"><div id="entries" role="list" aria-label="ToDo"></div>
 <button id="addTask" disabled>添加待办</button></div></aside>
 </main>
+<dialog id="archiveDialog" aria-labelledby="archiveHeading">
+<div class="row"><h2 id="archiveHeading"></h2><button class="push" id="archiveClose">关闭</button></div>
+<div id="archiveContents"><h3>工作总结</h3><p id="archiveBody"></p><div id="archiveDays"></div></div>
+</dialog>
+<dialog id="scheduleDialog" aria-labelledby="scheduleHeading">
+<div class="row"><h2 id="scheduleHeading">日程</h2><button class="primary push" id="scheduleAdd">添加日程</button><button id="scheduleClose">关闭</button></div>
+<div id="scheduleList"></div>
+<div id="scheduleEditor" hidden>
+<label>标题<input id="scheduleTitle" maxlength="120" required></label>
+<label>提示词<textarea id="schedulePrompt" maxlength="4000" placeholder="到点后发给 Skydive 的任务" required></textarea></label>
+<label>反馈会话<select id="scheduleChat" required></select></label>
+<div class="row">
+<label>重复<select id="scheduleMode"><option value="once">单次</option><option value="daily">每天</option><option value="weekly">每周</option><option value="monthly">每月</option></select></label>
+<label id="scheduleDayLabel" hidden>星期<select id="scheduleDay">
+<option value="0">周一</option><option value="1">周二</option><option value="2">周三</option><option value="3">周四</option><option value="4">周五</option><option value="5">周六</option><option value="6">周日</option>
+</select></label>
+</div>
+<div class="row">
+<label><span id="scheduleStartLabel">执行时间</span><input id="scheduleStart" type="datetime-local" required></label>
+<label id="scheduleEndLabel" hidden>结束时间<input id="scheduleEnd" type="datetime-local"></label>
+</div>
+<div class="sub" id="scheduleZone"></div>
+<div class="row"><button id="scheduleRemove">删除日程</button><button id="scheduleCancel" class="push">取消</button><button id="scheduleSave" class="primary">保存日程</button></div>
+</div>
+<div id="scheduleDelete" hidden><p id="scheduleConfirmText"></p>
+<div class="row"><button id="scheduleBack" class="push">取消</button><button id="scheduleConfirm">确认删除</button></div></div>
+<p id="scheduleError" role="alert" class="sub"></p>
+</dialog>
+<dialog id="memberDialog" aria-labelledby="memberTitle">
+<div class="row"><h2 id="memberTitle" class="cut"></h2><button id="closeMembers" class="push" autofocus>关闭</button></div>
+<p id="memberStatus" role="status" class="sub"></p>
+<ul id="memberList"></ul></dialog>
 <dialog id="clearDialog" aria-labelledby="clearTitle" aria-describedby="clearSummary clearPending clearNote">
 <h2 id="clearTitle">清空所有会话的本地记录？</h2>
 <p id="clearSummary"></p>
@@ -210,7 +305,7 @@ $('language').onclick=async()=>{
   english=(await rpc('language',{code:english?'zh':'en'}))==='en'
   translateTemplate()
   for (const task of tasks) task.localize()
-  entries.setAttribute('aria-label',showingDone?uiText('已完成'):'ToDo')
+  localizeJournal()
   logStatus()
   lastRooms=lastMessages=null
   for (const row of $('stream').children) row.messageKey=null
@@ -219,6 +314,7 @@ $('language').onclick=async()=>{
 }
 const paths={
  trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7',
+ calendar:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4M17 3v4M3 10h18M8 15h2M14 15h2',
  settings:'M10 3h4l.6 2.2 2 .95 2-.9 2.1 3.6-1.7 1.5v3.3l1.7 1.5-2.1 3.6-2-.9-2 .95L14 21h-4l-.6-2.2-2-.95-2 .9-2.1-3.6 1.7-1.5v-3.3l-1.7-1.5 2.1-3.6 2 .9 2-.95z M15.2 12a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 1 1 6.4 0',
  note:'M5 3h14v18H5zM3 7h4M3 12h4M3 17h4M10 9h5M10 13h4',
  send:'M3 10 21 3l-7 18-3-8-8-3zM11 13 21 3',
@@ -307,11 +403,12 @@ function choose(m){
  d.mid=m.mid;d.selected=true
  composer();$('compose').focus()
 }
+function author(m){return m.kind==='schedule'&&m.mid.startsWith('sched-')?uiText('日程'):m.author}
 function composer(){
- const d=draft(),m=state.messages.find(i=>i.mid===d.mid)
+ const d=draft(),m=state.messages.find(i=>i.mid===d.mid&&i.canreply)
  $('composer').hidden=!m
  if(!m){$('to').textContent='';$('picked').replaceChildren();return}
- $('to').textContent=uiText('回复 ')+m.author+' · '+m.text
+ $('to').textContent=uiText('回复 ')+author(m)+' · '+m.text
  $('send').disabled=!!d.sending||(!d.files.length&&!d.text.trim())
  $('send').lastChild.textContent=d.sending?uiText('发送中 ')+d.progress:d.files.length?uiText('发送 (')+d.files.length+')':uiText('发送')
  for(const key of ['image','file','compose'])$(key).disabled=!!d.sending
@@ -386,6 +483,8 @@ function showPostFiles(bubble,m){
 function drawMessages(s){
  const r=s.rooms.find(i=>i.chat===chat)
  $('title').textContent=r?r.title:uiText('消息')
+ $('members').hidden=r?.kind!=='group'
+ $('compose').placeholder=r?.kind==='group'?uiText('输入回复，用 @成员全名 提醒对方，⌘ Enter 发送'):uiText('输入回复，⌘ Enter 发送')
  $('history').hidden=!r||(!r.more&&!s.more)
  $('history').lastChild.textContent=s.more||count>50?uiText('更早消息'):uiText('查看历史')
  const signature=JSON.stringify([s.chat,r?.more,s.messages])
@@ -407,11 +506,11 @@ function drawMessages(s){
   item.id=id
   if(item!==cursor)stream.insertBefore(item,cursor)
   cursor=item.nextElementSibling
-  const key=JSON.stringify(m)
+  const key=JSON.stringify([english,m])
   if(item.messageKey===key)continue
   item.messageKey=key
   const meta=node('div','row meta')
-  meta.append(node('strong','cut',m.author),node('time','',clock(m.stamp)))
+  meta.append(node('strong','cut',author(m)),node('time','',clock(m.stamp)))
   if(m.notice&&!m.handled)meta.append(node('span','pending',m.notice==='uncertain'?uiText('待处理 · 提醒未确认'):uiText('待处理')))
   const oldText=item.querySelector('.messageText')
   const bubble=node('div','bubble')
@@ -419,11 +518,13 @@ function drawMessages(s){
   if(['image','file'].includes(m.kind)){
    const b=button(m.kind==='image'?uiText('查看图片'):m.text,()=>openMedia(m))
    b.prepend(icon(m.kind==='image'?'image':'clip'));bubble.append(b)
+  }else if(m.kind==='recalled'){
+   bubble.append(node('span','sub',uiText('消息已撤回')))
   }else{
    bubble.append(node('span','messageText',m.text))
    if(m.text)meta.append(button(uiText('复制'),()=>copyText(m.text),'copy'))
   }
-  if(oldText&&oldText.textContent===m.text&&bubble.querySelector('.messageText')){
+  if(m.kind!=='recalled'&&oldText&&oldText.textContent===m.text&&bubble.querySelector('.messageText')){
    const current=item.querySelector('.bubble')
    item.querySelector('.meta').replaceWith(meta)
    item.querySelector('.commands')?.remove()
@@ -442,6 +543,10 @@ function drawMessages(s){
   count+=50
  }
  const d=draft()
+ if(s.messages.some(m=>m.mid===d.mid&&m.kind==='recalled')){
+  // Leave the draft intact but never retarget it to another request automatically.
+  d.mid='';d.selected=true
+ }
  if(!d.selected&&!d.sending&&!d.text&&!d.files.length){
   const eligible=s.messages.filter(m=>m.canreply)
   if(r?.kind==='p2p'||eligible.length===1)d.mid=eligible.at(-1)?.mid||''
@@ -466,6 +571,7 @@ async function refresh(){
   const k=s.status.skydive
   const labels={ready:uiText('已就绪'),busy:uiText('工作中'),draft:uiText('有未发送草稿'),closed:uiText('未打开'),accessibility:uiText('缺少辅助功能权限'),window:uiText('请展开输入框'),focus:uiText('请检查输入框')}
   status($('sky'),s.synced&&['ready','busy'].includes(k),!s.synced?uiText('请同步工作指令'):'Skydive '+(labels[k]||uiText('待检查')))
+  if(s.status.rules_draft&&k==='ready')status($('sky'),false,uiText('工作指令草稿待同步'))
   drawRooms(s);drawMessages(s)
   $('clearHistory').disabled=!s.rooms.some(r=>r.stamp!=null)
  }catch(e){toast(e.message)}
@@ -511,12 +617,218 @@ async function history(parent=''){
  const id=chat,stream=$('stream'),height=stream.scrollHeight,top=stream.scrollTop
  $('history').disabled=true
  try{
-  if(parent||!state.more)await rpc('history',{chat,parent})
+  const depth=parent||!state.more?await rpc('history',{chat,parent}):0
   if(id!==chat)return
-  count+=50;await refresh()
+  count=Math.max(count+50,depth||0);await refresh()
   if(id===chat)stream.scrollTop=top+stream.scrollHeight-height
  }catch(e){toast(e.message)}
  finally{$('history').disabled=false}
+}
+let memberRequest=0
+$('closeMembers').onclick=()=>$('memberDialog').close()
+$('memberDialog').onclose=()=>{
+ memberRequest++
+ $('memberList').replaceChildren()
+}
+let schedules=[],editingSchedule=null,scheduleBusy=false
+const scheduleDialog=$('scheduleDialog')
+function scheduleView(view){
+ const list=view==='scheduleList'
+ for(const id of ['scheduleList','scheduleEditor','scheduleDelete'])$(id).hidden=id!==view
+ $('scheduleAdd').hidden=$('scheduleClose').hidden=!list
+ $('scheduleHeading').textContent=list?uiText('日程'):view==='scheduleDelete'?uiText('删除日程'):
+    editingSchedule?uiText('编辑日程'):uiText('添加日程')
+ $('scheduleError').textContent=''
+ scheduleDialog.scrollTop=0
+}
+function scheduleTiming(item){
+ const [date,time]=item.start.split('T')
+ switch(item.cadence){
+  case 'once':return uiText('单次')+' · '+date+' '+time
+  case 'daily':return uiText('每天')+' '+time
+  case 'weekly':{
+   const day=$('scheduleDay').options[item.weekday].textContent
+   return (english?'Every '+day:'每'+day)+' '+time
+  }
+  case 'monthly':{
+   const day=Number(date.slice(-2))
+   return (english?'Monthly on day '+day:'每月 '+day+' 日')+' '+time
+  }
+ }
+}
+function scheduleRow(item){
+ const row=button('',()=>editSchedule(item),'scheduleRow')
+ row.dataset.sid=item.sid
+ const next=item.next_at?node('time','',item.next_at.replace('T',' ')):node('span','sub',uiText('已结束'))
+ if(item.next_at)next.dateTime=item.next_at
+ row.append(node('span','subject',item.title),node('span','timing',scheduleTiming(item)),next)
+ return row
+}
+function drawScheduleList(){
+ const list=$('scheduleList')
+ const focus=document.activeElement?.dataset.sid
+ const head=node('div','scheduleRow scheduleHead')
+ head.append(node('span','',uiText('标题')),node('span','',uiText('执行时间')),node('span','',uiText('下次执行时间')))
+ list.replaceChildren(head,...schedules.map(scheduleRow))
+ if(!schedules.length)list.replaceChildren(node('p','empty',uiText('暂无日程')))
+ if(focus)Array.from(list.querySelectorAll('button')).find(b=>b.dataset.sid===focus)?.focus({preventScroll:true})
+}
+// Check the stored cursor while the list is open, including when a run falls due.
+let checkingSchedules=false
+setInterval(async()=>{
+ if(!scheduleDialog.open||$('scheduleList').hidden||scheduleBusy||checkingSchedules)return
+ checkingSchedules=true
+ const previous=schedules
+ try{
+  const current=await rpc('schedule_list')
+  if(!scheduleDialog.open||$('scheduleList').hidden||scheduleBusy||schedules!==previous)return
+  if(current.length!==previous.length||current.some((r,i)=>r.next_at!==previous[i]?.next_at||
+     r.version!==previous[i]?.version||r.sid!==previous[i]?.sid)){
+   schedules=current;drawScheduleList()
+  }
+ }catch(e){if(scheduleDialog.open&&!$('scheduleList').hidden)$('scheduleError').textContent=e.message}
+ finally{checkingSchedules=false}
+},5000)
+function showSchedules(){
+ scheduleView('scheduleList')
+ drawScheduleList()
+ $('scheduleList').scrollTop=0
+ $('scheduleAdd').disabled=!state?.rooms.length
+ if(!state?.rooms.length)$('scheduleError').textContent=uiText('收到消息后才能选择反馈会话。')
+}
+$('schedule').onclick=async()=>{
+ $('schedule').disabled=true
+ try{
+  schedules=await rpc('schedule_list')
+  showSchedules()
+  scheduleDialog.showModal()
+ }catch(e){toast(e.message)}
+ finally{$('schedule').disabled=false}
+}
+$('scheduleAdd').onclick=()=>editSchedule(null)
+$('scheduleClose').onclick=()=>scheduleDialog.close()
+scheduleDialog.oncancel=e=>{if(scheduleBusy)e.preventDefault()}
+scheduleDialog.onclose=()=>{
+ schedules=[];editingSchedule=null
+ $('scheduleList').replaceChildren();$('scheduleChat').replaceChildren()
+ $('schedulePrompt').value=$('scheduleTitle').value=$('scheduleConfirmText').textContent=''
+}
+function updateCadence(){
+ const mode=$('scheduleMode').value,once=mode==='once'
+ $('scheduleDayLabel').hidden=mode!=='weekly'
+ $('scheduleEndLabel').hidden=once
+ const local=editingSchedule?.chat===null
+ $('scheduleEnd').required=!once&&!local
+ $('scheduleStartLabel').textContent=once?uiText('执行时间'):uiText('开始时间')
+ const zone=Intl.DateTimeFormat().resolvedOptions().timeZone
+ $('scheduleZone').textContent=zone+' · '+(once?uiText('按本机时间执行'):local?uiText('结束时间留空则长期重复'):uiText('按开始时刻重复，含结束时间'))
+}
+$('scheduleMode').onchange=updateCadence
+function editSchedule(item){
+ editingSchedule=item
+ scheduleView('scheduleEditor')
+ $('scheduleTitle').value=item?.title||''
+ $('schedulePrompt').value=item?.prompt||''
+ const rooms=state?.rooms||[]
+ const local=item?.chat===null
+ $('scheduleChat').disabled=local
+ if(local)$('scheduleChat').replaceChildren(new Option(uiText('仅在工作台归档，不发送复盘结果'),'local'))
+ else $('scheduleChat').replaceChildren(...rooms.map(r=>{
+  const suffix=rooms.some(other=>other!==r&&other.title===r.title)?' · '+r.chat.slice(-6):''
+  return new Option((r.kind==='group'?uiText('群聊'):uiText('私聊'))+' · '+r.title+suffix,r.chat)
+ }))
+ $('scheduleChat').value=local?'local':item?.chat||chat
+ $('scheduleMode').value=item?.cadence||'once'
+ $('scheduleDay').value=item?.weekday??0
+ $('scheduleStart').value=item?.start||''
+ $('scheduleEnd').value=item?.end||''
+ $('scheduleRemove').hidden=!item
+ updateCadence()
+ if(item&&!item.next_at)$('scheduleZone').textContent+=' · '+uiText('已结束')
+ $('scheduleTitle').focus()
+}
+$('scheduleCancel').onclick=showSchedules
+$('scheduleRemove').onclick=()=>{
+ scheduleView('scheduleDelete')
+ $('scheduleConfirmText').textContent=uiText('确认删除此日程？已提交的任务会继续执行。')+' '+editingSchedule.title
+ $('scheduleBack').focus()
+}
+$('scheduleBack').onclick=()=>scheduleView('scheduleEditor')
+async function commitSchedule(remove){
+ if(scheduleBusy)return
+ const data=editingSchedule?{sid:editingSchedule.sid,version:editingSchedule.version}:{}
+ if(!remove){
+  for(const el of $('scheduleEditor').querySelectorAll('[required]'))if(!el.reportValidity())return
+  Object.assign(data,{title:$('scheduleTitle').value,prompt:$('schedulePrompt').value,
+   chat:$('scheduleChat').value,cadence:$('scheduleMode').value,weekday:Number($('scheduleDay').value),
+   start:$('scheduleStart').value,end:$('scheduleEnd').value})
+ }
+ scheduleBusy=true
+ const controls=scheduleDialog.querySelectorAll('button,input,textarea,select')
+ for(const el of controls)el.disabled=true
+ try{
+  await rpc(remove?'schedule_delete':'schedule_save',data)
+  schedules=await rpc('schedule_list')
+  showSchedules()
+ }catch(e){$('scheduleError').textContent=e.message}
+ finally{
+  scheduleBusy=false
+  for(const el of controls)el.disabled=false
+  $('scheduleChat').disabled=editingSchedule?.chat===null
+  $('scheduleAdd').disabled=!state?.rooms.length
+ }
+}
+$('scheduleSave').onclick=()=>commitSchedule(false)
+$('scheduleConfirm').onclick=()=>commitSchedule(true)
+function insertMention(room,name){
+ const field=$('compose')
+ if(room!==chat||$('composer').hidden||draft().sending)return
+ const start=field.selectionStart,end=field.selectionEnd
+ const before=field.value.slice(0,start)
+ const from=/[@＠]$/.test(before)?start-1:start
+ const prefix=from&&!/\s/.test(field.value[from-1])?' ':''
+ const token=prefix+'@'+name+' '
+ if(field.value.length-(end-from)+token.length>field.maxLength){
+  $('memberStatus').textContent=uiText('请输入 1 至 4000 个字符')
+  return
+ }
+ $('memberDialog').close()
+ field.setRangeText(token,from,end,'end')
+ field.dispatchEvent(new Event('input'))
+ field.focus()
+}
+$('members').onclick=async()=>{
+ const room=state?.rooms.find(r=>r.chat===chat)
+ if(room?.kind!=='group')return
+ const id=++memberRequest, list=$('memberList'), info=$('memberStatus')
+ list.replaceChildren()
+ $('memberTitle').textContent=room.title
+ info.textContent=uiText('正在获取群成员…')
+ $('memberDialog').showModal()
+ try{
+  const result=await rpc('members',{chat})
+  if(id!==memberRequest||room.chat!==chat||!$('memberDialog').open)return
+  const label=result.local?uiText('仅显示本地发言者，请检查连接和 im:chat.members:read 权限')
+   :result.partial?uiText('飞书仅返回部分成员'):uiText('群成员')
+  info.textContent=label+' · '+result.items.length
+  for(const m of result.items){
+   const li=node('li','row')
+   const name=node('span','cut',m.name)
+   name.title=m.name
+   const face=node('span',m.bot?'face group':'face',Array.from(m.name)[0])
+   face.setAttribute('aria-hidden','true')
+   li.append(face,name)
+   if(m.bot)li.append(node('span','mini push',uiText('机器人')))
+   if(!result.partial&&!result.local&&!$('composer').hidden&&!draft().sending){
+    const at=button('@',()=>insertMention(room.chat,m.name),m.bot?'':'push')
+    at.title=uiText('提及 ')+m.name
+    at.setAttribute('aria-label',at.title)
+    li.append(at)
+   }
+   list.append(li)
+  }
+  list.scrollTop=0
+ }catch(e){if(id===memberRequest)info.textContent=e.message}
 }
 $('history').onclick=()=>history()
 $('stream').addEventListener('wheel',e=>{
@@ -532,7 +844,7 @@ async function jump(mid){
  setTimeout(()=>$(id)?.classList.remove('highlight'),1800)
 }
 // Work-log rows save independently. Completed text only loads on its own tab.
-let showingDone=false,logBusy=false
+let showingDone=false,showingArchive=false,logBusy=false,writing=false,archiveBusy=false
 const entries=$('entries'),tasks=new Set()
 function fitTask(field){
  field.style.height='auto'
@@ -541,8 +853,63 @@ function fitTask(field){
 new ResizeObserver(()=>{
  for(const field of entries.querySelectorAll('textarea'))fitTask(field)
 }).observe($('journal'))
+function localizeJournal(){
+ entries.setAttribute('aria-label',showingArchive?uiText('已归档'):showingDone?uiText('已完成'):'ToDo')
+ if(showingArchive)for(const el of entries.children)el.localize()
+ if(writing)summaryRange()
+}
+async function openTaskOrigin(task){
+ try{
+  const target=await rpc('journal_origin',{task})
+  if(target.count>5000)throw Error(uiText('找不到原消息，请核对发起人和会话。'))
+  change(target.chat)
+  count=Math.max(count,target.count)
+  for(let i=0;i<8&&chat===target.chat;i++){
+   await refresh()
+   if($('msg-'+target.mid))return jump(target.mid)
+   await new Promise(done=>setTimeout(done,100))
+  }
+  toast(uiText('找不到原消息，请核对发起人和会话。'))
+ }catch(e){toast(e.message)}
+}
+function staleTask(t){
+ const since=t.updated||t.observed
+ return !t.done&&!!since&&Date.now()-since>72*60*60*1000
+}
+function markStale(t){
+ t.flag.hidden=!staleTask(t)
+ if(!t.flag.hidden){
+  t.flag.replaceChildren(node('span','',uiText('超过 3 天未更新')))
+  if(t.source)t.flag.append(button(uiText('查看原消息'),()=>openTaskOrigin(t.id)))
+ }
+}
+setInterval(()=>{for(const t of tasks)if(t.flag.hidden===staleTask(t))markStale(t)},30000)
+function fitStamp(t){
+ const indent=t.stamp.textContent?Math.ceil(t.stamp.getBoundingClientRect().width)+7:0
+ t.field.style.setProperty('--stamp',indent+'px')
+ if(t.field.tagName==='TEXTAREA')fitTask(t.field)
+}
+function updateStamp(t){
+ markStale(t)
+ const el=t.stamp
+ if(!t.updated){
+  el.textContent=t.version?uiText('时间未知'):''
+  el.title=el.textContent
+  fitStamp(t)
+  return
+ }
+ const d=new Date(t.updated),pad=n=>String(n).padStart(2,'0')
+ const date=pad(d.getMonth()+1)+'/'+pad(d.getDate()),time=d.toTimeString().slice(0,8)
+ el.textContent=date+' '+time.slice(0,5)
+ el.title=uiText('最后更新')+' '+d.getFullYear()+'/'+date+' '+time
+ el.dateTime=d.toISOString()
+ el.setAttribute('aria-label',el.title)
+ fitStamp(t)
+}
 function logStatus(){
  const rows=[...tasks]
+ $('saved').hidden=showingArchive||writing
+ $('archiveStart').disabled=!rows.length||rows.some(t=>t.pending||t.error)
  $('saved').textContent=rows.some(t=>t.error)?uiText('未保存'):
   rows.some(t=>t.pending||t.timer)?uiText('保存中…'):uiText('已自动保存')
 }
@@ -554,7 +921,9 @@ function saveTask(t){
  t.pending=(async()=>{
   while(t.field.value.trim()&&(t.body!==t.field.value||t.done!==t.box.checked)){
    const body=t.field.value,done=t.box.checked
-   t.version=await rpc('journal_save',{task:t.id,version:t.version,body,done})
+   const result=await rpc('journal_save',{task:t.id,version:t.version,body,done,source:t.source||null,originChat:t.originChat||null})
+   t.version=result.version;t.updated=result.updated
+   updateStamp(t)
    t.body=body;t.done=done
   }
  })().catch(e=>{
@@ -572,11 +941,11 @@ function taskRow(data){
  row.setAttribute('role','listitem')
  box.type='checkbox';box.checked=showingDone
  const field=node(showingDone?'p':'textarea','')
- const t={...data,row,box,field,done:showingDone}
+ const t={...data,row,box,field,stamp:node('time',''),flag:node('div','stale'),done:showingDone}
  tasks.add(t)
  function label(){
   box.setAttribute('aria-label',(t.done?uiText('移回 ToDo '):uiText('标记完成 '))+field.value.trim().slice(0,46))
-  box.disabled=!field.value.trim()
+  box.disabled=writing||!field.value.trim()
  }
  field.value=data.body
  if(showingDone)field.textContent=data.body
@@ -597,13 +966,12 @@ function taskRow(data){
   }
  }
  t.localize=()=>{
-  label()
+  label();updateStamp(t)
   if(!t.done){
    field.placeholder=uiText('发起人、会话、任务和进度')
    field.setAttribute('aria-label',uiText('待办内容'))
   }
  }
- t.localize()
  box.onchange=async()=>{
   box.disabled=true
   if(!showingDone)field.readOnly=true
@@ -611,35 +979,131 @@ function taskRow(data){
   if(t.done!==showingDone)removeTask(t)
   else{box.disabled=false;field.readOnly=false}
  }
- row.append(box,field);entries.append(row)
- if(!showingDone)fitTask(field)
+ const content=node('div','taskBody')
+ content.append(field,t.stamp,t.flag)
+ row.append(box,content);entries.append(row)
+ t.localize()
  return field
 }
-async function showJournal(done){
- if(logBusy)return
+function localDay(value){
+ if(!value)return uiText('时间未知')
+ const d=new Date(value+'T12:00')
+ return english?d.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}):
+   d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日'
+}
+function rangeTitle(first,last){
+ const span=localDay(first)+(last&&last!==first?(english?' – ':'至')+localDay(last):'')
+ return english?'Work archive · '+span:span+'工作归档'
+}
+function archiveRow(data){
+ const row=node('div','')
+ row.setAttribute('role','listitem')
+ const link=button('',()=>openArchive(data),'archiveLink')
+ row.localize=()=>{link.textContent=rangeTitle(data.first,data.last)}
+ row.localize()
+ row.append(link);entries.append(row)
+}
+async function openArchive(data){
+ try{
+  const detail=await rpc('archive_detail',{archive:data.id})
+  $('archiveHeading').textContent=rangeTitle(data.first,data.last)
+  $('archiveBody').textContent=detail.summary
+  const days=$('archiveDays');days.replaceChildren()
+  let prev
+  for(const item of detail.items){
+   const day=item.stamp?.slice(0,10)||''
+   if(day!==prev)days.append(node('h3','',localDay(day)))
+   prev=day
+   const row=node('p','')
+   row.append(node('time','',item.stamp?.slice(11,16)||'—'),item.body)
+   days.append(row)
+  }
+  $('archiveDialog').showModal()
+  $('archiveContents').scrollTop=0
+ }catch(e){toast(e.message)}
+}
+$('archiveClose').onclick=()=>$('archiveDialog').close()
+$('archiveDialog').onclose=()=>{
+ $('archiveBody').textContent='';$('archiveDays').replaceChildren()
+}
+function displayJournal(done,archived,items){
+ showingDone=done;showingArchive=archived
+ $('todoTab').setAttribute('aria-pressed',String(!done&&!archived))
+ $('doneTab').setAttribute('aria-pressed',String(done))
+ $('archiveTab').setAttribute('aria-pressed',String(archived))
+ $('addTask').hidden=done||archived;$('addTask').disabled=false
+ $('archiveStart').hidden=!done||writing
+ entries.classList.toggle('done',done)
+ tasks.clear();entries.replaceChildren()
+ for(const data of items)archived?archiveRow(data):taskRow(data)
+ if(archived&&!items.length){
+  const empty=node('p','empty')
+  empty.localize=()=>{empty.textContent=uiText('暂无工作归档')}
+  entries.append(empty)
+ }
+ localizeJournal()
+ $('journal').scrollTop=0
+ logStatus()
+}
+async function showJournal(done,archived=false){
+ if(logBusy||writing)return
  logBusy=true
  $('journal').inert=true
  try{
   await Promise.all([...tasks].map(saveTask))
   if([...tasks].some(t=>t.error))return
-  const items=await rpc('journal_list',{done})
-  showingDone=done
-  $('todoTab').setAttribute('aria-pressed',String(!done))
-  $('doneTab').setAttribute('aria-pressed',String(done))
-  $('addTask').hidden=done;$('addTask').disabled=false
-  entries.setAttribute('aria-label',done?uiText('已完成'):'ToDo')
-  entries.classList.toggle('done',done)
-  tasks.clear();entries.replaceChildren()
-  for(const data of items)taskRow(data)
-  $('journal').scrollTop=0
-  logStatus()
+  const items=await (archived?rpc('archive_list'):rpc('journal_list',{done}))
+  displayJournal(done,archived,items)
  }catch(e){toast(e.message)}
  finally{logBusy=false;$('journal').inert=false}
 }
 $('todoTab').onclick=()=>showJournal(false)
 $('doneTab').onclick=()=>showJournal(true)
+$('archiveTab').onclick=()=>showJournal(false,true)
+function summaryRange(){
+ $('summaryRange').textContent=tasks.size+(english?' completed tasks':' 条已完成工作')
+}
+function summaryControls(){
+ $('archiveCommit').disabled=archiveBusy||!tasks.size||!$('summaryText').value.trim()
+ $('summaryCancel').disabled=archiveBusy
+ $('summaryText').readOnly=archiveBusy
+}
+function writeSummary(active){
+ writing=active
+ for(const el of document.querySelectorAll('main>nav,main>section'))el.hidden=active
+ $('summaryPanel').hidden=!active
+ $('archiveStart').hidden=active||!showingDone
+ for(const el of $('logTabs').children)el.disabled=active
+ for(const t of tasks)t.box.disabled=active
+ $('summaryError').textContent=''
+ if(active){summaryRange();summaryControls();$('summaryText').focus()}
+ logStatus()
+}
+$('archiveStart').onclick=()=>{
+ if(!logBusy&&showingDone&&tasks.size)writeSummary(true)
+}
+$('summaryCancel').onclick=()=>writeSummary(false)
+$('summaryText').oninput=summaryControls
+$('archiveCommit').onclick=async()=>{
+ if(!writing||archiveBusy||!tasks.size||!$('summaryText').value.trim())return
+ archiveBusy=true;summaryControls()
+ const versions=Object.fromEntries([...tasks].map(t=>[t.id,t.version]))
+ try{
+  await rpc('journal_archive',{versions,summary:$('summaryText').value})
+  $('summaryText').value=''
+  writeSummary(false)
+  displayJournal(true,false,[])
+  await showJournal(false,true)
+ }catch(e){
+  $('summaryError').textContent=e.message
+  try{displayJournal(true,false,await rpc('journal_list',{done:true}))}
+  catch(err){$('summaryError').textContent+=' '+err.message}
+ }finally{archiveBusy=false;summaryControls()}
+}
 $('addTask').onclick=()=>{
- const field=taskRow({id:randomKey(),body:'',version:0})
+ const d=draft()
+ const source=d.selected&&d.mid?.startsWith('om_')?d.mid:null
+ const field=taskRow({id:randomKey(),body:'',version:0,source,originChat:chat})
  field.focus();field.scrollIntoView({block:'nearest'})
 }
 showJournal(false)
@@ -655,16 +1119,16 @@ function editSection(name){
  const automatic=!preferences.migrating&&name==='evolution'
  $('editorHint').textContent=automatic
   ?uiText('保存后与工作指令、知识库一起同步到 Skydive。精简后仍放不下的经验，可注明适用场景并引用本机 Markdown 文件。')
-  :uiText('由本人维护，保存时需验证身份。三项一起同步到 Skydive。')+(name==='rules'?uiText('额度含分隔标题和换行预留的 ')+preferences.overhead+uiText(' 字节。'):'')
- if(preferences.migrating)$('editorHint').textContent=uiText('升级后，原本仅存本机的自进化记忆也会同步至 Skydive。请核对三个标签，移除隐私内容后由本人验证并保存全部。')
+  :uiText('保存时用工作台三项内容覆盖 Skydive 自定义指令，无需输入 Mac 密码。')+(name==='rules'?uiText('标题和换行另预留 ')+preferences.overhead+uiText(' 字节。'):'')
+ if(preferences.migrating)$('editorHint').textContent=uiText('升级后，原本仅存本机的自进化记忆也会同步至 Skydive。请核对三个标签，移除隐私内容后保存全部。')
  $('save').textContent=preferences.migrating?uiText('保存并同步全部'):automatic?uiText('保存记忆'):uiText('保存并同步')
  usage()
  $(name).focus()
 }
 const encoder=new TextEncoder()
 function usage(){
- const {budgets,overhead}=preferences
- const bytes=name=>encoder.encode($(name).value.trim()).length+(name==='rules'?overhead:0)
+ const {budgets}=preferences
+ const bytes=name=>encoder.encode($(name).value.trim()).length
  const automatic=!preferences.migrating&&activeEditor==='evolution'
  const fields=preferences.migrating?Object.keys(editors):automatic?['evolution']:['rules','memory']
  const invalid=fields.find(name=>bytes(name)>budgets[name])
@@ -684,11 +1148,12 @@ $('passwords').onclick=async()=>{
 }
 $('settings').onclick=async()=>{
  preferences=await rpc('rules')
- $('rules').value=preferences.value
+ $('rules').value=preferences.draft??preferences.value
  $('memory').value=preferences.memory
  $('evolution').value=preferences.evolution.body
  $('preferences').showModal()
  editSection('rules')
+ if(preferences.draft)$('err').textContent=uiText('已恢复工作指令草稿，请核对后保存并同步。')
 }
 $('preferences').oncancel=e=>{if(syncing)e.preventDefault()}
 $('preferences').onclose=()=>{
@@ -707,25 +1172,27 @@ $('save').onclick=async()=>{
   ? $('rules').value!==preferences.value||$('memory').value!==preferences.memory
   : $('evolution').value!==preferences.evolution.body
  freezePreferences(true)
- $('err').textContent=automatic?uiText('正在同步到 Skydive 并核对…'):uiText('请在 Mac 上验证身份以同步…')
+ $('err').textContent=uiText('正在同步到 Skydive 并核对…')
  try{
+  let result
   if(automatic){
    const body=$('evolution').value.trim()
-   const version=await rpc('save_evolution',{body,version:preferences.evolution.version})
-   preferences.evolution={body,version}
+   result=await rpc('save_evolution',{body,version:preferences.evolution.version})
+   preferences.evolution={body,version:result.version??result}
   }else{
    const request={value:$('rules').value,memory:$('memory').value,revision:preferences.revision}
    if(preferences.migrating)request.migration={body:$('evolution').value,version:preferences.evolution.version}
-   await rpc('save',request)
+   result=await rpc('save',request)
    if(anotherDraft)preferences=await rpc('rules')
   }
+  const warning=result?.returnPending?uiText('指令已核对，但未确认退出 ChatGPT 设置。请点击 Back to app。'):''
   if(anotherDraft){
    freezePreferences(false)
    editSection(automatic?($('rules').value!==preferences.value?'rules':'memory'):'evolution')
-   $('err').textContent=uiText('上一项已保存，当前草稿尚未保存。')
+   $('err').textContent=[uiText('上一项已保存，当前草稿尚未保存。'),warning].join(' ').trim()
   }else{
    $('preferences').close()
-   toast(automatic?uiText('自进化记忆已同步并核对'):uiText('三项内容已同步并核对'))
+   toast(warning||(automatic?uiText('自进化记忆已同步并核对'):uiText('三项内容已同步并核对')))
   }
  }catch(e){$('err').textContent=e.message}
  finally{if(syncing)freezePreferences(false)}
@@ -819,6 +1286,11 @@ $('send').onclick=async()=>{
   d.mid='';d.selected=false;lastMessages=null
   if(total>1)toast(room+uiText(' 已发送全部 ')+total+uiText(' 条消息'))
  }catch(e){
+  if(e.message===uiText('原消息已撤回，无需回复。')){
+   d.mid='';d.selected=true
+   toast(e.message)
+   return
+  }
   const name=d.files[0]?.filename||uiText('文字')
   toast(room+uiText(' 已确认发送 ')+sent+'/'+total+uiText(' 条，停在「')+name+'」。'+e.message)
  }finally{

@@ -31,6 +31,8 @@ def issues(status, now):
     sky = status.get('skydive')
     if sky != 'ready' and sky != 'rules':
         errors.append(HINTS.get(sky, '检查 Skydive 文字输入框及辅助功能权限。'))
+    if status.get('rules_draft'):
+        errors.append('当前同步记录对应旧版。请在工作台核对恢复的工作指令草稿，保存并同步。')
     if status.get('pending'):
         errors.append('有排队中的提醒，请等待工作台投递后再验收。')
     if status.get('uncertain'):

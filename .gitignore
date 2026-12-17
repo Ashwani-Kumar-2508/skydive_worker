@@ -19,3 +19,4 @@ SyncRules
 .swiftpm/
 .build/
 !desk.en.json
+!feishu-scopes.json

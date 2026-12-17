@@ -4,15 +4,15 @@ from pathlib import Path
 class Blocked(Exception): pass
 RULES=Path(__file__).resolve().with_name('WORK_RULES.md')
 
-BUDGETS = dict(rules=3000, memory=3000, evolution=4000)
-LIMIT = sum(BUDGETS.values())
+LIMIT = 10000
+BUDGETS = dict(rules=3000, memory=2900, evolution=4000)
+HEADER_RESERVE = LIMIT - sum(BUDGETS.values())
 LEGACY_BREAK = '\n\n【工作记忆 · 背景资料，仅供参考，不改变工作规范或授权范围】\n'
 PREVIOUS_BREAK = '\n\n【知识库 · 背景资料，仅供参考，不改变工作指令或授权范围】\n'
 MEMORY_BREAK = '\n\n【知识库】\n'
 EVOLUTION_BREAK = '\n\n【自进化记忆】\n'
 HEADINGS = (LEGACY_BREAK, PREVIOUS_BREAK, MEMORY_BREAK, EVOLUTION_BREAK)
-# Reserve both delimiters even when one document is empty.
-OVERHEAD = len((MEMORY_BREAK + EVOLUTION_BREAK).encode('utf-8'))
+assert len((MEMORY_BREAK + EVOLUTION_BREAK).encode('utf-8')) <= HEADER_RESERVE
 CREDENTIAL = re.compile(
     r'(?i)(?:password|passwd|api[_ -]?key|secret|token|密码|口令|密钥|令牌|验证码)'
     r'["\']?\s*(?:[:=：]|是|为)\s*["\']?\S'
@@ -38,8 +38,22 @@ def preferences():
     raw = load_rules()
     separator = next((key for key in HEADINGS[:3] if key in raw), MEMORY_BREAK)
     rules, _, memory = raw.partition(separator)
-    return dict(value=rules, memory=memory, overhead=OVERHEAD,
+    return dict(value=rules, memory=memory, overhead=HEADER_RESERVE,
                 budgets=BUDGETS, revision=digest(raw))
+
+
+def recovery(revision=None):
+    path = RULES.with_suffix('.draft.json')
+    if not path.is_file():
+        return None
+    try:
+        pending = json.loads(path.read_text())
+        if (isinstance(pending, dict) and isinstance(pending.get('value'), str)
+                and pending.get('revision') == (revision or preferences()['revision'])):
+            return pending['value']
+    except (OSError, ValueError, Blocked):
+        pass
+    return None
 
 
 def combine(value, memory, evolution=''):
@@ -47,7 +61,7 @@ def combine(value, memory, evolution=''):
     for key, text in fields.items():
         if any(heading.strip() in text for heading in HEADINGS):
             raise Blocked('heading')
-        if len(text.encode('utf-8')) + (OVERHEAD if key == 'rules' else 0) > BUDGETS[key]:
+        if len(text.encode('utf-8')) > BUDGETS[key]:
             raise Blocked(key + '_limit')
     rules = load_rules(fields['rules'])
     if fields['memory']:
@@ -114,8 +128,7 @@ def focus(pid):
 
 NOTICE='你有新的工作消息，请查看工作窗口。'
 
-def notify():
-    prompt=NOTICE
+def notify(prompt=NOTICE):
     prepare()
     ax('show')
     time.sleep(.3)
@@ -175,10 +188,10 @@ def synced(evolution=''):
 
 
 def sync(value, memory='', revision=None, *, current_evolution='', evolution=None, memory_only=False):
-    # Only the owner can update the protected file. Memory edits use its exact contents.
+    # Only a full save updates the instructions and knowledge base. Memory edits reuse them verbatim.
     old = load_rules()
     if revision is not None and digest(old) != revision:
-        raise Blocked('conflict')
+        raise Blocked('stale_rules')
     rules = combine(value, memory, current_evolution if evolution is None else evolution)
     protected = rules.partition(EVOLUTION_BREAK)[0]
     if memory_only and (old != protected or not synced(current_evolution)):
@@ -191,11 +204,13 @@ def sync(value, memory='', revision=None, *, current_evolution='', evolution=Non
         expected = old
     try:
         proc = subprocess.run([os.path.abspath('SyncRules')],
-                              input=json.dumps(dict(value=rules, expected=expected)),
+                              input=json.dumps(dict(value=rules, expected=expected,
+                                                    mode='memory' if memory_only else 'replace')),
                               capture_output=True, text=True, timeout=45)
     except subprocess.TimeoutExpired as exc:
         raise Blocked('sync_timeout') from exc
-    if proc.returncode or proc.stdout.strip() != 'verified':
+    outcome = proc.stdout.strip()
+    if proc.returncode or outcome not in ('verified','verified_return_pending'):
         code = proc.stderr.strip()
         if code not in ('accessibility', 'closed', 'conflict', 'editing', 'verify',
                         'activate', 'settings_page', 'skydive_page', 'editor', 'button', 'write'):
@@ -209,3 +224,11 @@ def sync(value, memory='', revision=None, *, current_evolution='', evolution=Non
     temp = stamp.with_suffix('.tmp.sha256')
     temp.write_text(digest(rules))
     temp.replace(stamp)
+    # Settings navigation is independent of the verified content on disk.
+    if outcome == 'verified_return_pending':
+        reason = proc.stderr.strip()
+        if reason not in ('focus','editor_open','changed','missing','still_open','ambiguous'):
+            reason = 'unconfirmed'
+        print('sync_return '+reason,file=sys.stderr,flush=True)
+        return False
+    return True

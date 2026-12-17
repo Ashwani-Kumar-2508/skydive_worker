@@ -14,6 +14,7 @@ CONFIG = Path('config.json')
 CLI = shutil.which('lark-cli') or str(Path.home()/'.local/bin/lark-cli')
 status = {'feishu': 'starting', 'skydive': 'checking'}
 MID = re.compile(r'om_[A-Za-z0-9_-]+')
+THREAD = re.compile(r'omt_[A-Za-z0-9_-]+')
 CHAT = re.compile(r'oc_[A-Za-z0-9_-]+')
 USER = re.compile(r'ou_[A-Za-z0-9_-]+')
 
@@ -38,6 +39,38 @@ def get(path, **params):
                    '--params', json.dumps(params)])['data']
 
 
+def thread_messages(chat, thread):
+    """The chat history API returns the head only. Read the entire thread in order."""
+    if not CHAT.fullmatch(chat) or not THREAD.fullmatch(thread):
+        raise ValueError('invalid thread')
+    params = dict(container_id_type='thread', container_id=thread, page_size=50,
+                  sort_type='ByCreateTimeAsc', user_id_type='open_id')
+    tokens, rows = set(), []
+    while True:
+        page = get('im/v1/messages', **params)
+        for row in page.get('items') or []:
+            if (row.get('chat_id') != chat or row.get('thread_id') != thread
+                    or not MID.fullmatch(row.get('message_id') or '')):
+                raise ValueError('wrong thread')
+            rows.append(row)
+        if not page.get('has_more'):
+            return rows
+        token = page.get('page_token')
+        if not token or token in tokens:
+            raise ValueError('invalid thread cursor')
+        params['page_token'] = token
+        tokens.add(token)
+
+
+def recalled(targets):
+    """Only an explicit deletion for the expected (chat, message) is authoritative."""
+    params = dict(message_ids=[mid for _, mid in targets], user_id_type='open_id')
+    data = invoke(['api', 'GET', '/open-apis/im/v1/messages/mget', '--as', 'bot',
+                   '--params', json.dumps(params)], timeout=5)['data']
+    return {(r.get('chat_id'),r.get('message_id')) for r in data.get('items') or []
+            if r.get('deleted') is True}.intersection(targets)
+
+
 def verify(cfg):
     if invoke(['auth', 'status', '--json'])['appId'] != cfg['app']:
         raise RuntimeError('飞书 CLI 当前应用和安装时绑定的应用不同')
@@ -59,6 +92,16 @@ def check_events(app):
                            '运行 lark-cli event consume im.message.receive_v1 --as bot --dry-run 查看原因。') from exc
 
 
+def missing_scopes(scopes):
+    template = json.loads(Path(__file__).with_name('feishu-scopes.json').read_text())
+    missing = set(template['scopes']['tenant']) - scopes
+    if 'im:message.p2p_msg' in scopes:
+        missing.discard('im:message.p2p_msg:readonly')
+    if scopes & {'im:chat:readonly', 'im:chat', 'im:chat.group_info:readonly'}:
+        missing.discard('im:chat.members:read')
+    return sorted(missing)
+
+
 def bind():
     try:
         auth = invoke(['auth', 'status', '--json'])
@@ -78,15 +121,17 @@ def bind():
     if not USER.fullmatch(owner) or owner != identity.get('openId'):
         raise RuntimeError('请使用应用所有者的飞书账号配置 CLI')
     scopes = {s['scope'] for s in app['scopes'] if 'tenant' in s.get('token_types', ['tenant'])}
+    missing = missing_scopes(scopes)
+    if missing:
+        print('完整功能缺少以下应用权限，请批量导入 feishu-scopes.json。'
+              ' Missing app scopes for full functionality. Batch import feishu-scopes.json.',
+              ', '.join(missing), file=sys.stderr)
     if 'im:message:send_as_bot' not in scopes:
         raise RuntimeError('请开通 im:message:send_as_bot 权限并发布应用版本。')
     cfg = json.loads(CONFIG.read_text()) if CONFIG.exists() else dict(app=aid, owner=owner)
     if cfg['app'] != aid or cfg['owner'] != owner:
         raise RuntimeError('飞书应用或所有者与已有配置不一致，已保留原绑定。')
     check_events(app)
-    optional = {'im:message.group_at_msg:readonly', 'im:message:readonly', 'im:chat:read', 'im:resource'}
-    if optional - scopes:
-        print('请核对群聊、消息读取与附件权限，应用未列出', ', '.join(sorted(optional - scopes)), file=sys.stderr)
     try:
         info = get('bot/v3/info')
     except (KeyError, RuntimeError) as exc:
@@ -104,7 +149,14 @@ def bind():
     print('绑定成功', info['app_name'])
 
 
+def is_request(d, cfg):
+    """Classify an authorized event using Feishu's structured mention IDs."""
+    return d['chat_type'] == 'p2p' or any(
+        isinstance(m, dict) and m.get('id') == cfg['bot'] for m in d.get('mentions') or [])
+
+
 def accept(d, cfg):
+    """Allow inbox context without expanding who can assign work."""
     if not isinstance(d, dict) or d.get('type') != 'im.message.receive_v1':
         return False
     if d.get('sender_type') != 'user' or not USER.fullmatch(str(d.get('sender_id', ''))):
@@ -121,7 +173,7 @@ def accept(d, cfg):
         return trusted
     if d.get('chat_type') != 'group' or not (trusted or d['chat_id'] in cfg.get('groups', [])):
         return False
-    return any(isinstance(m, dict) and m.get('id') == cfg['bot'] for m in d.get('mentions') or [])
+    return is_request(d, cfg) or cfg.get('history') is True
 
 
 def watch(cfg, receive):
@@ -155,8 +207,14 @@ def watch(cfg, receive):
         time.sleep(5)
 
 
-def reply(mid, key, text=None, filename=None, kind=None, cwd=None):
-    args = ['im', '+messages-reply', '--as', 'bot', '--message-id', mid, '--idempotency-key', key]
+def reply(mid, key, text=None, filename=None, kind=None, cwd=None, *, chat=None):
+    if chat is not None:
+        if not CHAT.fullmatch(chat) or not mid.startswith('sched-'):
+            raise ValueError('invalid schedule destination')
+        args = ['im', '+messages-send', '--as', 'bot', '--chat-id', chat]
+    else:
+        args = ['im', '+messages-reply', '--as', 'bot', '--message-id', mid]
+    args += ['--idempotency-key', key]
     if filename:
         args += ['--'+kind, './'+filename]
         body = None
