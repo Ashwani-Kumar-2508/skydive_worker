@@ -57,4 +57,5 @@ class TestLanguage(unittest.TestCase):
         for name in ('WORK_RULES.md', 'WORK_RULES.en.md'):
             rules = (ROOT / name).read_text().strip()
             self.assertIn(sky.NOTICE, rules)
+            self.assertLessEqual(len(rules), 4000)
             sky.combine(rules, '', '')

@@ -209,10 +209,12 @@ def watch(cfg, receive):
 
 def reply(mid, key, text=None, filename=None, kind=None, cwd=None, *, chat=None):
     if chat is not None:
-        if not CHAT.fullmatch(chat) or not mid.startswith('sched-'):
-            raise ValueError('invalid schedule destination')
+        if not CHAT.fullmatch(chat) or mid:
+            raise ValueError('invalid chat destination')
         args = ['im', '+messages-send', '--as', 'bot', '--chat-id', chat]
     else:
+        if not MID.fullmatch(mid):
+            raise ValueError('invalid reply destination')
         args = ['im', '+messages-reply', '--as', 'bot', '--message-id', mid]
     args += ['--idempotency-key', key]
     if filename:

@@ -2,6 +2,7 @@
 import fcntl
 import json
 import os
+import sqlite3
 import subprocess
 import threading
 import time
@@ -87,6 +88,25 @@ class Window:
                     fs.log('window_error '+type(exc).__name__)
                 self.ready.clear()
                 time.sleep(3)
+
+
+def initialize_rules(desk):
+    with desk.control:
+        fs.status['initializing'] = True
+        try:
+            with desk.db() as db:
+                body = desk.evolution(db)['body']
+            if sky.initialize_rules(body) is False:
+                fs.status['initial_notice'] = 'return'
+        except sky.Blocked as exc:
+            fs.status['initial_notice'] = 'conflict' if str(exc) in ('conflict','editing') else 'failed'
+            fs.log('initial_sync_error '+str(exc))
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            fs.status['initial_notice'] = 'failed'
+            fs.log('initial_sync_error '+type(exc).__name__)
+        finally:
+            fs.status['initializing'] = False
+            desk.wake.set()
 
 
 def remind(desk, window):
@@ -205,6 +225,7 @@ def main():
     if cfg.get('history'):
         background(watch_threads,desk)
     fs.log('service_start')
+    first_install = sky.RULES.with_name('.rules-pending').is_file()
     while os.getppid()>1:
         desk.wake.clear()
         again = False
@@ -216,7 +237,10 @@ def main():
         try:
             tree = sky.ax()
             fs.status['skydive'] = sky.readiness(tree)
-            if sky.composer(tree) != 'draft':
+            if first_install and window.ready.is_set() and fs.status['skydive'] == 'ready':
+                first_install = False
+                background(initialize_rules, desk)
+            elif not fs.status.get('initializing') and sky.composer(tree) != 'draft':
                 again = remind(desk, window)
         except sky.Blocked as exc:
             fs.status['skydive'] = str(exc)

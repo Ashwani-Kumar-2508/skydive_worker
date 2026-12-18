@@ -26,7 +26,9 @@ def issues(status, now):
         errors.append('飞书未监听，请执行 bash install.sh --check。')
     if not status.get('window'):
         errors.append('工作台未就绪，请查看本机 service.log。')
-    if not status.get('rules') or status.get('skydive') == 'rules':
+    if status.get('initializing'):
+        errors.append('正在同步初始指令，请等待工作台核对。')
+    elif not status.get('rules') or status.get('skydive') == 'rules':
         errors.append('在工作台「指令与记忆」中保存并同步。')
     sky = status.get('skydive')
     if sky != 'ready' and sky != 'rules':
@@ -85,7 +87,7 @@ def main():
             status = {}
         return '\n'.join(issues(status, time.time()))
 
-    wait_for(probe, 20)
+    wait_for(probe, 60)
     print('本机就绪，飞书已监听，工作台与 Skydive 已就绪，指令已同步。', flush=True)
     if not args.wait_reply:
         return
@@ -93,7 +95,7 @@ def main():
     owner = config['owner']
     marker = '验收-' + secrets.token_hex(4)
     print(f"请应用所有者在 3 分钟内私聊「{config['name']}」，复制发送下一行。", flush=True)
-    print(f'{marker}  23 加 19 等于多少？只回复数字。', flush=True)
+    print(f'{marker}  23 加 19 等于多少？请引用本条消息回复，只写数字。', flush=True)
     db = sqlite3.connect((STATE/'messages.sqlite').as_uri()+'?mode=ro', uri=True)
     try:
         wait_for(lambda: check_reply(db, owner, marker), 180)

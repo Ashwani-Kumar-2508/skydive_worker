@@ -18,6 +18,10 @@ import sky
 import transport as fs
 
 
+FILE_LIMIT = 30 * 1024 * 1024
+IMAGE_LIMIT = 10 * 1024 * 1024
+
+
 class Feedback(Exception):
     """An error safe to display in the local window."""
 
@@ -279,7 +283,7 @@ class Desk:
         finished = updated if done else 0
         with self.db() as db:
             if version == 0:
-                # Never infer an assignment from the newest chat or an auto-selected reply.
+                # Only link a request explicitly selected when creating the task.
                 source = req.get('source')
                 if not (isinstance(source, str) and fs.MID.fullmatch(source) and db.execute(
                         """SELECT 1 FROM messages m JOIN rooms r USING(chat) WHERE mid=? AND chat=?
@@ -734,49 +738,62 @@ class Desk:
             return self._send(req)
 
     def _send(self, req):
-        chat, mid = req['chat'], req['mid']
-        m = self.target(chat, mid)
+        chat, mid, pending = req['chat'], req.get('mid', ''), req.get('pending', '')
+        if not isinstance(chat, str) or not fs.CHAT.fullmatch(chat):
+            raise Feedback('会话不存在')
         with self.db() as db:
-            private = db.execute("SELECT 1 FROM rooms WHERE chat=? AND kind='p2p'", (chat,)).fetchone()
-        if m['kind']=='recalled':
-            raise Feedback('原消息已撤回，无需回复。')
-        if m['own'] or (not m['notice'] and not private):
-            raise Feedback('请先选择一条收到的私聊或 @ 消息。')
-        destination = {'chat': m['chat']} if schedules.is_run(m) else {}
+            room = db.execute('SELECT kind FROM rooms WHERE chat=?', (chat,)).fetchone()
+        if not room or room['kind'] not in ('p2p', 'group'):
+            raise Feedback('会话不存在')
+        private = room['kind'] == 'p2p'
+        # A direct send can acknowledge a request locally without quoting it in Feishu.
+        if not isinstance(mid, str) or not isinstance(pending, str) or (mid and pending):
+            raise Feedback('请重新选择本会话中的消息。')
+        source = mid or pending
+        m = self.target(chat, source) if source else None
+        if m:
+            if m['kind']=='recalled':
+                raise Feedback('原消息已撤回，无需回复。')
+            if m['own'] or (not m['notice'] and not private):
+                raise Feedback('请先选择一条收到的私聊或 @ 消息。')
+            if pending and (not fs.MID.fullmatch(pending) or not m['notice'] or m['handled']):
+                raise Feedback('请重新选择本会话中的消息。')
+        quote = mid if mid and not schedules.is_run(m) else ''
+        destination = {} if quote else {'chat': chat}
         key = req['key']
         if not re.fullmatch('[a-zA-Z0-9-]{16,48}', key):
             raise Feedback('发送标识无效')
         kind = req['kind']
         with tempfile.TemporaryDirectory() as tmp:
             fs.verify(self.cfg)
-            if not destination and self.sync_recalls([(chat,mid)],verified=True):
+            if source and fs.MID.fullmatch(source) and self.sync_recalls([(chat,source)],verified=True):
                 raise Feedback('原消息已撤回，无需回复。')
             if kind == 'text':
                 text = req['text'].strip()
                 if not 0 < len(text) <= 4000:
                     raise Feedback('请输入 1 至 4000 个字符')
                 wire = text if private else group_text(text, lambda: self._roster(chat), self.cfg['bot'])
-                sent = fs.reply(mid, key, text=wire, **destination)
+                sent = fs.reply(quote, key, text=wire, **destination)
             elif kind in ('image','file'):
                 text = clean_name(req['filename'])
-                limit = (10 if kind=='image' else 25)*1024*1024
+                limit = IMAGE_LIMIT if kind == 'image' else FILE_LIMIT
                 data = base64.b64decode(req['data'],validate=True)
                 if not 0 < len(data) <= limit:
-                    raise Feedback('图片最大 10 MB，附件最大 25 MB。')
+                    raise Feedback('图片最大 10 MB，附件最大 30 MB。')
                 (Path(tmp)/text).write_bytes(data)
-                sent = fs.reply(mid, key, filename=text, kind=kind, cwd=tmp, **destination)
+                sent = fs.reply(quote, key, filename=text, kind=kind, cwd=tmp, **destination)
             else:
                 raise Feedback('不支持该消息类型')
             with self.db() as db:
                 self.insert(db, dict(mid=sent,chat=chat,sender=self.cfg['bot'],author=self.cfg['name'],
                                      own=1,stamp=int(time.time()*1000),kind=kind,text=text,resource='',parent=mid))
-                if m['thread_id']:
+                if quote and m['thread_id']:
                     root = m['thread_root'] or mid
                     db.execute('UPDATE messages SET thread_id=?,thread_root=?,parent=? WHERE chat=? AND mid=?',
                                (m['thread_id'],root,root,chat,sent))
                 # Keep the original request pending if a later attachment fails.
-                if not req.get('more'):
-                    db.execute('UPDATE messages SET handled=1 WHERE mid=? AND chat=?', (mid,chat))
+                if source and not req.get('more'):
+                    db.execute('UPDATE messages SET handled=1 WHERE mid=? AND chat=?', (source,chat))
             return sent
 
     def download(self, chat, mid, ref=None):
@@ -803,8 +820,8 @@ class Desk:
             fs.invoke(['im','+messages-resources-download','--as','bot','--message-id',mid,
                        '--file-key',key,'--type',kind,'--output','./received.bin'], cwd=tmp, timeout=100)
             path = Path(tmp)/'received.bin'
-            if path.stat().st_size > 25*1024*1024:
-                raise Feedback('附件超过本地 25 MB 限制，请在飞书中下载。')
+            if path.stat().st_size > FILE_LIMIT:
+                raise Feedback('附件超过本地 30 MB 限制，请在飞书中下载。')
             return dict(filename=filename, data=base64.b64encode(path.read_bytes()).decode())
 
     def _member_data(self, chat):
@@ -874,6 +891,11 @@ class Desk:
             return self.archives(r.get('archive') or '')
         if op == 'journal_save':
             return self.save_task(r)
+        if op == 'initial_rules':
+            try:
+                return sky.initial_rules()
+            except (OSError, ValueError, sky.Blocked) as exc:
+                raise Feedback('无法读取初始指令，请重新安装工作台。') from exc
         if op == 'rules':
             with self.control, self.db() as db:
                 prefs = sky.preferences()
@@ -919,6 +941,7 @@ class Desk:
                     body = draft['body'].strip()
                 returned = sky.sync(r['value'], r['memory'], r['revision'],
                                     current_evolution=current['body'], evolution=body)
+                fs.status.pop('initial_notice', None)
                 sky.RULES.with_suffix('.draft.json').unlink(missing_ok=True)
                 if draft is not None:
                     db.execute('UPDATE evolution SET body=?, version=version+1 WHERE id=1', (body,))
@@ -930,7 +953,8 @@ class Desk:
                 raise
             except Exception as exc:
                 # The sender may have withdrawn the original during the send itself.
-                if self.sync_recalls([(r['chat'],r['mid'])]):
+                source = r.get('mid') or r.get('pending')
+                if source and fs.MID.fullmatch(source) and self.sync_recalls([(chat,source)]):
                     raise Feedback('原消息已撤回，无需回复。') from exc
                 raise Feedback('未确认发送成功，请核对飞书后重试。草稿已保留。') from exc
         if op == 'load_post':

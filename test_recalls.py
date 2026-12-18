@@ -64,6 +64,13 @@ class RecallTests(unittest.TestCase):
         self.reply.assert_not_called()
         self.assert_closed()
 
+    def test_recalled_direct_request_never_falls_back_to_unlinked_send(self):
+        self.desk.receive(event())
+        with self.assertRaisesRegex(Feedback,'无需回复'):
+            self.desk.action(dict(self.request,mid='',pending='om_1'))
+        self.reply.assert_not_called()
+        self.assert_closed()
+
     def test_withdrawal_during_send(self):
         self.desk.receive(event())
         self.invoke.side_effect=[dict(data=dict(items=[])),self.invoke.return_value]

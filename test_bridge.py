@@ -152,6 +152,80 @@ class TestDesk(unittest.TestCase):
                 self.desk.action(dict(self.request,**change))
 
     @patch('transport.verify')
+    @patch('transport.invoke', return_value={'data':{'message_id':'om_plain'}})
+    def test_direct_send_without_message_id(self, invoke, verify):
+        self.desk.receive(event())
+        self.desk.receive(event(message_id='om_2'))
+        req = self.request.copy()
+        del req['mid']
+        self.assertEqual(self.desk.action(req), 'om_plain')
+        args, body = invoke.call_args.args
+        self.assertEqual(args, ['im','+messages-send','--as','bot','--chat-id','oc_a',
+                                '--idempotency-key',req['key'],'--msg-type','text','--content','-'])
+        self.assertEqual(json.loads(body), {'text':'测试'})
+        self.assertFalse(self.desk.target('oc_a','om_plain')['parent'])
+        self.assertEqual(self.desk.snapshot('oc_a',50)['rooms'][0]['unread'], 2)
+        self.desk.sync_recalls.assert_not_called()
+
+    @patch('transport.verify')
+    @patch('transport.invoke', return_value={'data':{'message_id':'om_plain'}})
+    def test_direct_group_send_without_eligible_quote(self, invoke, verify):
+        self.cfg['history'] = True
+        self.desk.receive(event(chat_type='group'))
+        self.assertFalse(self.messages()[0]['canreply'])
+        self.desk.action(dict(self.request, mid=''))
+        self.assertEqual(invoke.call_args.args[0][:6], ['im','+messages-send','--as','bot','--chat-id','oc_a'])
+        self.assertFalse(self.desk.target('oc_a','om_plain')['parent'])
+
+    @patch('transport.verify')
+    @patch('transport.invoke')
+    def test_direct_send_checks_chat_and_local_request(self, invoke, verify):
+        self.desk.receive(event())
+        self.desk.receive(event(chat_id='oc_b',message_id='om_2'))
+        for change in [dict(chat='oc_unknown'),dict(chat=''),dict(chat='--help'),
+                       dict(pending='om_2'),dict(pending='om_1',mid='om_1'),dict(mid=False)]:
+            with self.subTest(change=change), self.assertRaises(Feedback):
+                self.desk.action(dict(dict(self.request,mid=''),**change))
+        invoke.assert_not_called()
+        verify.assert_not_called()
+
+    @patch('transport.verify')
+    @patch('transport.invoke')
+    def test_direct_media_resolves_only_linked_request_after_last_part(self, invoke, verify):
+        group = event(chat_type='group',mentions=[dict(id='ou_bot')],thread_id='omt_topic')
+        self.desk.receive(group)
+        req = dict(self.request,mid='',pending='om_1',data='YQ==')
+        invoke.side_effect = [dict(data=dict(message_id='om_img')),TimeoutError(),
+                              dict(data=dict(message_id='om_file'))]
+        self.desk.action(dict(req,kind='image',filename='a.png',more=True))
+        self.desk.receive(dict(group,message_id='om_2'))
+        last = dict(req,kind='file',filename='a.txt',key='b'*32)
+        with self.assertRaisesRegex(Feedback, '未确认发送成功'):
+            self.desk.action(last)
+        self.assertFalse(self.desk.target('oc_a','om_1')['handled'])
+        self.desk.action(last)
+        self.assertTrue(self.desk.target('oc_a','om_1')['handled'])
+        self.assertFalse(self.desk.target('oc_a','om_2')['handled'])
+        for call,mid,flag in zip(invoke.call_args_list, ['om_img','om_file','om_file'],
+                                 ['--image','--file','--file']):
+            args = call.args[0]
+            self.assertEqual(args[:6], ['im','+messages-send','--as','bot','--chat-id','oc_a'])
+            self.assertEqual(args[-2], flag)
+            row = self.desk.target('oc_a',mid)
+            self.assertFalse(row['parent'] or row['thread_id'] or row['thread_root'])
+        with self.assertRaises(Feedback):
+            self.desk.action(last)
+
+    @patch('transport.verify')
+    @patch('transport.reply', side_effect=TimeoutError())
+    def test_unlinked_direct_failure_does_not_lookup_a_message(self, reply, verify):
+        self.desk.receive(event())
+        with self.assertRaisesRegex(Feedback, '未确认发送成功'):
+            self.desk.action(dict(self.request,mid=''))
+        self.desk.sync_recalls.assert_not_called()
+        self.assertFalse(self.desk.target('oc_a','om_1')['handled'])
+
+    @patch('transport.verify')
     @patch('transport.reply',return_value='om_sent')
     def test_reply_mapping(self, send, verify):
         self.desk.receive(event())
@@ -185,6 +259,40 @@ class TestDesk(unittest.TestCase):
                                       data=base64.b64encode(b'test').decode()))
                 self.assertFalse(Path(sent.call_args.kwargs['cwd']).exists())
         self.assertNotIn('/',clean_name('../../escape'))
+
+    @patch('transport.verify')
+    @patch('transport.reply', return_value='om_sent')
+    def test_file_upload_boundary(self, reply, verify):
+        self.desk.receive(event())
+        limit = 30 * 1024 * 1024
+        def check_size(mid, key, filename, kind, cwd):
+            self.assertEqual((Path(cwd)/filename).stat().st_size, limit)
+            return 'om_sent'
+        reply.side_effect = check_size
+        def upload(kind, size):
+            return self.desk.action(dict(self.request, kind=kind, filename='sample.bin',
+                                         data=base64.b64encode(bytes(size)).decode('ascii')))
+        for kind, size in [('file', limit+1), ('image', 10*1024*1024+1)]:
+            with self.assertRaisesRegex(Feedback, '图片最大 10 MB，附件最大 30 MB'):
+                upload(kind, size)
+        reply.assert_not_called()
+        self.assertFalse(self.desk.target('oc_a', 'om_1')['handled'])
+        self.assertEqual(upload('file', limit), 'om_sent')
+        reply.assert_called_once()
+
+    @patch('transport.verify')
+    @patch('transport.invoke')
+    def test_file_download_boundary(self, invoke, verify):
+        self.desk.receive(event(message_type='file', content='[file: file_demo]'))
+        def receive(args, cwd, timeout):
+            with (Path(cwd)/'received.bin').open('wb') as f:
+                f.truncate(size)
+        invoke.side_effect = receive
+        size = 30 * 1024 * 1024
+        self.assertEqual(len(self.desk.download('oc_a','om_1')['data']), size//3*4)
+        size += 1
+        with self.assertRaisesRegex(Feedback, '30 MB'):
+            self.desk.download('oc_a','om_1')
 
     @patch('transport.verify')
     @patch('transport.reply', side_effect=['om_pic', TimeoutError(), 'om_doc', 'om_note'])

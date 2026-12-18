@@ -34,7 +34,7 @@ class TestInstall(unittest.TestCase):
         ok = dict(updated=100, feishu='listening', window=True, rules=True, skydive='ready')
         self.assertEqual(verify.issues(ok, 101), [])
         for change in (dict(updated=30), dict(window=False), dict(feishu='offline'),
-                       dict(rules=False), dict(rules_draft=True), dict(skydive='draft'), dict(skydive='accessibility'),
+                       dict(rules=False), dict(initializing=True), dict(rules_draft=True), dict(skydive='draft'), dict(skydive='accessibility'),
                        dict(skydive='rules'), dict(uncertain=1), dict(pending=2)):
             with self.subTest(change=change):
                 self.assertTrue(verify.issues(dict(ok, **change), 101))

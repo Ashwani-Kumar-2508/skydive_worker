@@ -108,6 +108,14 @@ class TestMentions(unittest.TestCase):
         self.assertEqual(self.desk.target('oc_a','om_reply')['text'],text)
         self.assertEqual(self.invoke.call_count,2)
 
+    def test_direct_send_resolves_mentions_in_the_current_group(self):
+        self.desk.action(dict(self.req,mid='',pending='om_1',text='@张三 请确认'))
+        (args,wire),=self.calls
+        self.assertEqual(args[:6],['im','+messages-send','--as','bot','--chat-id','oc_a'])
+        self.assertEqual(wire,'<at user_id="ou_0">张三</at> 请确认')
+        self.assertFalse(self.desk.target('oc_a','om_reply')['parent'])
+        self.assertTrue(self.desk.target('oc_a','om_1')['handled'])
+
     def test_no_partial_or_wrong_target(self):
         for text in ['@张三丰','@Alexandra','@Alex-Test','@Demo','@all','@张三 @未知',
                      '<at user_id="all"></at>']:

@@ -198,6 +198,18 @@ app.activate(options: [])
 func frontmost() -> Bool {
     (get(root, kAXFrontmostAttribute as String) as? Bool) == true
 }
+// Chromium can expose a native window with no web content until assistive
+// technology queries the APPLICATION role. Walking AXWindows alone skips it.
+// Request the tree without changing the user's accessibility preferences.
+func requestWebContent() {
+    _ = get(root, kAXRoleAttribute as String)
+}
+
+func settingsWindowVisible() -> Bool {
+    guard let window = get(root, "AXFocusedWindow") else { return false }
+    return matches(window as! AXUIElement, settingsTitles)
+}
+requestWebContent()
 usleep(200000)
 if !frontmost() {
     _ = AXUIElementSetAttributeValue(root, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
@@ -233,18 +245,31 @@ func settingsShortcut() {
     }
 }
 
-if page() == nil { openSettings() }
-var retried = false
-let retryAfter = ProcessInfo.processInfo.systemUptime + 2
-waitFor("settings_page") {
-    if one("AXTextArea", titles) != nil { return true }
-    if one("AXHeading", skydive) != nil || one("AXButton", skydive) != nil { return true }
-    if !retried && ProcessInfo.processInfo.systemUptime >= retryAfter && page() == nil && frontmost() {
-        retried = true
-        settingsShortcut()
+func enterSettings() {
+    if page() == nil && !settingsWindowVisible() && frontmost() { openSettings() }
+    let start = ProcessInfo.processInfo.systemUptime
+    var retried = false
+    while ProcessInfo.processInfo.systemUptime - start < 8 {
+        defer { usleep(150000) }
+        if let area = page() {
+            if one("AXTextArea", titles, in: area) != nil ||
+                one("AXHeading", skydive, in: area) != nil ||
+                one("AXButton", skydive, in: area) != nil { return }
+            continue
+        }
+        // Settings can already be visible while its web area is mounting.
+        // Reopening it then can reset navigation to Account. A window title
+        // alone never authorizes a click or a write.
+        requestWebContent()
+        if !retried && ProcessInfo.processInfo.systemUptime - start >= 2 &&
+            frontmost() && !settingsWindowVisible() {
+            retried = true
+            settingsShortcut()
+        }
     }
-    return false
+    fail("settings_page")
 }
+enterSettings()
 // Only repeat a save if the SAME editor is still visible with the exact
 // requested draft. A dismissed dialog is required before readback.
 func saveDraft(_ field: AXUIElement, _ requested: String) {
@@ -286,7 +311,7 @@ let evolutionDivider = "\n\n【自进化记忆】\n"
 let legacyMemoryEdit = expected != value &&
     expected.components(separatedBy:evolutionDivider).first == value.components(separatedBy:evolutionDivider).first
 let syncMode = req["mode"] ?? (legacyMemoryEdit ? "memory" : "replace")
-guard syncMode == "replace" || syncMode == "memory" else { fail("invalid") }
+guard ["replace", "memory", "initialize"].contains(syncMode) else { fail("invalid") }
 
 // A newly mounted textarea can briefly contain an empty or stale value.
 // Compare line endings as the workbench does, without folding interior spaces.
@@ -312,12 +337,14 @@ func initialText(_ field: AXUIElement) -> String {
 
 var didSave = false
 let existing = one("AXTextArea", titles)
+if syncMode == "initialize" && existing != nil { fail("editing") }
 if existing != nil && one("AXHeading", skydive) == nil { fail("editing") }
 let field = existing ?? editor()
 let old = initialText(field)
 if settingText(old) != value {
-    // A memory-only update must not implicitly replace human-maintained settings.
-    if syncMode == "memory" && settingText(old) != expected {
+    // Installation may fill an empty editor, never replace existing instructions.
+    if (syncMode == "initialize" && !settingText(old).isEmpty) ||
+       (syncMode == "memory" && settingText(old) != expected) {
         if existing == nil { dismissReadback(field, unchanged:old) }
         fail("conflict")
     }

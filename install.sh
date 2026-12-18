@@ -29,18 +29,17 @@ if [ "${1:-}" = --check ]; then
   echo "已找到 Skydive 和开发工具，飞书应用绑定及收件预检通过。未安装或重启服务。"
   exit 0
 fi
+if [ ! -e "$state/WORK_RULES.md" ] && [ ! -e "$state/.rules-initialized" ]; then
+  echo "初始指令包含发送、登录等广泛授权，并允许记录隐私和凭证。请查看 WORK_RULES.md 和 WORK_RULES.en.md。"
+  echo "Defaults authorize sending and sign-in and allow retention of private data and credentials. Review WORK_RULES.md and WORK_RULES.en.md."
+fi
 swiftc Desk.swift -o "$build/数字员工工作台"
 swiftc SyncRules.swift -o "$build/SyncRules"
 swiftc FocusSky.swift -o "$build/FocusSky"
 label=$(bash service.sh label)
 mkdir -p "$appdir/Contents/MacOS" "$state"
 chmod 700 "$state"
-if [ ! -e "$state/WORK_RULES.md" ] && [ ! -e "$state/.rules-initialized" ]; then
-  rules=WORK_RULES.md
-  if [ "$language" = en ]; then rules=WORK_RULES.en.md; fi
-  install -m 600 "$rules" "$state/WORK_RULES.md"
-fi
-touch "$state/.rules-initialized"
+/usr/bin/python3 -c 'import sky,sys; from pathlib import Path; sky.install_defaults(Path(sys.argv[1]),sys.argv[2])' "$state" "$language"
 if [ ! -x "$appdir/Contents/MacOS/FeishuSkydive" ] || [ Bridge.swift -nt "$appdir/Contents/MacOS/FeishuSkydive" ] || [ ! -f "$appdir/Contents/Info.plist" ]; then
   if [ ! -x "$appdir/Contents/MacOS/FeishuSkydive" ] || [ Bridge.swift -nt "$appdir/Contents/MacOS/FeishuSkydive" ]; then
     swiftc Bridge.swift -o "$appdir/Contents/MacOS/FeishuSkydive"
@@ -77,5 +76,5 @@ cat > "$agent" <<PLIST
 PLIST
 launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
 bash service.sh start
-echo "工作台已启动。请确认 Mac 已允许 FeishuSkydive 使用辅助功能，并在「指令与记忆」中核对后保存并同步。"
+echo "工作台已启动。首次安装请允许 FeishuSkydive 使用辅助功能，工作台会自动同步初始指令。已有原生指令时，请在「指令与记忆」中核对后保存并同步。"
 echo "同步后执行 /usr/bin/python3 scripts/verify.py --wait-reply 验收，日常查看状态用 bash service.sh status"

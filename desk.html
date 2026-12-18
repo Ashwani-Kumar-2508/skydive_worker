@@ -75,7 +75,8 @@ nav .heading{border:none}#rooms{padding:0 9px;overflow:auto}
 .pending{color:var(--warm);font-size:12px;font-weight:550;flex-shrink:0}
 #composer{flex-shrink:0;margin:10px 16px 16px;border:1px solid #cdd7dd;border-radius:12px;overflow:hidden;box-shadow:0 2px 5px #233c4910}
 #composer:focus-within{border-color:var(--accent)}
-#to{padding:8px 12px;background:var(--paper);font-size:12px;color:var(--sub)}
+#target{padding:3px 8px 3px 12px;background:var(--paper);font-size:12px;color:var(--sub)}
+#cancelTarget{color:var(--accent)}
 #compose{padding:10px 14px;height:82px}
 footer{gap:4px;padding:4px 8px 9px}
 footer button{font-size:13px;color:var(--sub)}
@@ -170,6 +171,9 @@ dialog::backdrop{background:#18293245}
 #accounts{margin-bottom:12px}
 #passwords{color:var(--accent);padding:0 5px;min-height:24px}
 #preferences .foot{flex-wrap:wrap}
+#restoreTools{gap:4px}
+#restoreTools button{color:var(--accent);font-size:13px}
+#restoreLanguage{font:inherit;font-size:13px;color:var(--ink);border:1px solid var(--line);border-radius:6px;background:var(--paper);padding:5px}
 #err{min-width:100px;font-size:13px}
 #preview{max-width:100%;max-height:68vh;object-fit:contain;display:block;margin:12px auto}
 #alert{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);border-radius:9px;background:#283c48;color:white;padding:12px 18px;max-width:75%;box-shadow:0 3px 12px #14334224}
@@ -194,8 +198,8 @@ dialog::backdrop{background:#18293245}
 <button id="history" class="mini" data-icon="history" hidden>查看历史</button></div>
 <div id="stream" aria-label="聊天记录" tabindex="0"></div>
 <div id="composer" hidden>
-<div id="to" class="cut"></div>
-<textarea id="compose" maxlength="4000" placeholder="输入回复，⌘ Enter 发送" aria-label="输入回复"></textarea>
+<div id="target" class="row" hidden><span id="to" class="cut"></span><button id="cancelTarget" class="push">取消引用</button></div>
+<textarea id="compose" maxlength="4000" placeholder="输入消息，⌘ Enter 发送" aria-label="输入消息"></textarea>
 <input id="picker" type="file" multiple hidden>
 <div id="picked" role="list" aria-label="待发送的图片和附件" hidden></div>
 <footer><button id="image" data-icon="image">图片</button><button id="file" data-icon="clip">附件</button>
@@ -268,7 +272,13 @@ dialog::backdrop{background:#18293245}
 <textarea id="memory" class="editor" aria-label="知识库" spellcheck="false" placeholder="记录公司背景、项目简称、仓库位置、账号用途等。&#10;&#10;例如，官网项目使用已登录的团队 GitHub 账号。" hidden></textarea>
 <textarea id="evolution" class="editor" aria-label="自进化记忆" spellcheck="false" placeholder="记录值得复用的经验，写明适用场景、遇到的问题、有效做法和验证方法。&#10;&#10;更新已有条目时，保留其他有效经验。" hidden></textarea>
 <div class="row" id="accounts" hidden><span class="mini">账号密码请保存在系统中，知识库里只写账号别名。</span><button id="passwords" class="push">打开「密码」</button></div>
-<div class="row foot"><span id="err" role="status"></span><small id="usage"></small>
+<div class="row foot">
+<div id="restoreTools" class="row">
+<select id="restoreLanguage" aria-label="初始指令语言"><option value="zh">中文</option><option value="en">English</option></select>
+<button id="restoreRules">恢复初始化</button>
+<button id="undoRestore" hidden>撤销</button>
+</div>
+<span id="err" role="status"></span><small id="usage"></small>
 <button id="save" class="primary">保存并同步</button></div></dialog>
 <dialog id="viewer"><div class="row"><h2 class="cut" id="filename"></h2><button id="close" class="push">关闭</button></div><img id="preview" alt="图片预览"><button id="download" class="primary">另存为</button></dialog>
 <div id="alert" role="alert" hidden></div>
@@ -340,7 +350,7 @@ function node(tag,cls,text){
 function button(text,fn,cls=''){
  const e=node('button',cls,text);e.onclick=fn;return e
 }
-let seq=0, timer
+let seq=0, timer, returnNotified=false
 const calls=new Map()
 function rpc(op,args={}){
  return new Promise((resolve,reject)=>{
@@ -366,7 +376,7 @@ const drafts=new Map()
 let chat='',count=50,state,inflight=false,lastRooms,lastMessages
 let clearToken=null,clearing=false,historyRevision=0
 function draft(){
- if(!drafts.has(chat))drafts.set(chat,{mid:'',text:'',files:[]})
+ if(!drafts.has(chat))drafts.set(chat,{mid:'',pending:'',text:'',files:[]})
  return drafts.get(chat)
 }
 function change(id){
@@ -396,20 +406,39 @@ function drawRooms(s){
  }
  if(!s.rooms.length)list.append(node('p','empty',uiText('暂无会话')))
 }
-function choose(m){
+function choose(m,direct=false){
  const d=draft()
  if(d.sending)return
- if(d.mid!==m.mid)resetKeys(d)
- d.mid=m.mid;d.selected=true
+ const mid=direct?'':m?.mid||'',pending=direct?m.mid:''
+ if(d.mid!==mid||d.pending!==pending)resetKeys(d)
+ d.mid=mid;d.pending=pending;d.selected=true
  composer();$('compose').focus()
 }
+$('cancelTarget').onclick=()=>{
+ const d=draft()
+ const request=state.messages.find(m=>m.mid===d.mid&&m.mid.startsWith('om_')&&m.canreply&&m.notice&&!m.handled)
+ // Removing a quote keeps the pending request linked until explicitly unlinked.
+ choose(request,!!request)
+}
 function author(m){return m.kind==='schedule'&&m.mid.startsWith('sched-')?uiText('日程'):m.author}
+function updateSend(d){
+ $('send').disabled=!!d.sending||d.invalid||(!d.files.length&&!d.text.trim())
+}
 function composer(){
- const d=draft(),m=state.messages.find(i=>i.mid===d.mid&&i.canreply)
- $('composer').hidden=!m
- if(!m){$('to').textContent='';$('picked').replaceChildren();return}
- $('to').textContent=uiText('回复 ')+author(m)+' · '+m.text
- $('send').disabled=!!d.sending||(!d.files.length&&!d.text.trim())
+ const d=draft(),source=d.mid||d.pending
+ const room=state?.chat===chat&&state.rooms.find(r=>r.chat===chat)
+ $('composer').hidden=!room
+ if(!room)return
+ const m=state.messages.find(i=>i.mid===source&&i.canreply&&(!d.pending||!i.handled))
+ // A recalled or paged-out target must never silently become a new chat message.
+ d.invalid=!!source&&!m
+ $('target').hidden=!source
+ const quoted=d.mid.startsWith('om_')
+ const label=quoted?uiText('引用回复 '):d.pending?uiText('直发并处理 '):uiText('回复 ')
+ $('to').textContent=m?label+author(m)+' · '+m.text:uiText('原消息不可用，请重新选择或取消关联。')
+ $('cancelTarget').textContent=quoted?uiText('取消引用'):uiText('取消关联')
+ $('cancelTarget').disabled=!!d.sending
+ updateSend(d)
  $('send').lastChild.textContent=d.sending?uiText('发送中 ')+d.progress:d.files.length?uiText('发送 (')+d.files.length+')':uiText('发送')
  for(const key of ['image','file','compose'])$(key).disabled=!!d.sending
  const picked=$('picked')
@@ -484,10 +513,10 @@ function drawMessages(s){
  const r=s.rooms.find(i=>i.chat===chat)
  $('title').textContent=r?r.title:uiText('消息')
  $('members').hidden=r?.kind!=='group'
- $('compose').placeholder=r?.kind==='group'?uiText('输入回复，用 @成员全名 提醒对方，⌘ Enter 发送'):uiText('输入回复，⌘ Enter 发送')
+ $('compose').placeholder=r?.kind==='group'?uiText('输入消息，用 @成员全名 提醒对方，⌘ Enter 发送'):uiText('输入消息，⌘ Enter 发送')
  $('history').hidden=!r||(!r.more&&!s.more)
  $('history').lastChild.textContent=s.more||count>50?uiText('更早消息'):uiText('查看历史')
- const signature=JSON.stringify([s.chat,r?.more,s.messages])
+ const signature=JSON.stringify([s.chat,r?.more,r?.unread,s.messages])
  if(signature===lastMessages)return
  const stream=$('stream'),bottom=!lastMessages||stream.scrollHeight-stream.scrollTop-stream.clientHeight<55
  lastMessages=signature
@@ -535,7 +564,9 @@ function drawMessages(s){
   if(m.kind==='post')showPostFiles(item.querySelector('.bubble'),m)
   if(m.canreply){
    const actions=node('div','row commands')
-   actions.append(button(uiText('回复'),()=>choose(m)))
+   const schedule=m.mid.startsWith('sched-')
+   if(!schedule&&m.notice&&!m.handled)actions.append(button(uiText('直接回复'),()=>choose(m,true)))
+   actions.append(button(schedule?uiText('回复'):uiText('引用回复'),()=>choose(m)))
    item.append(actions)
   }
  }
@@ -543,13 +574,10 @@ function drawMessages(s){
   count+=50
  }
  const d=draft()
- if(s.messages.some(m=>m.mid===d.mid&&m.kind==='recalled')){
-  // Leave the draft intact but never retarget it to another request automatically.
-  d.mid='';d.selected=true
- }
+ // Only associate a single visible request. Freeze it while composing or retrying.
  if(!d.selected&&!d.sending&&!d.text&&!d.files.length){
-  const eligible=s.messages.filter(m=>m.canreply)
-  if(r?.kind==='p2p'||eligible.length===1)d.mid=eligible.at(-1)?.mid||''
+  const single=r?.unread===1&&s.messages.find(m=>m.notice&&!m.handled&&m.canreply&&m.mid.startsWith('om_'))
+  d.pending=single?.mid||''
  }
  composer()
  if(bottom&&(window.getSelection().isCollapsed||!stream.contains(window.getSelection().anchorNode)))stream.scrollTop=stream.scrollHeight
@@ -571,6 +599,14 @@ async function refresh(){
   const k=s.status.skydive
   const labels={ready:uiText('已就绪'),busy:uiText('工作中'),draft:uiText('有未发送草稿'),closed:uiText('未打开'),accessibility:uiText('缺少辅助功能权限'),window:uiText('请展开输入框'),focus:uiText('请检查输入框')}
   status($('sky'),s.synced&&['ready','busy'].includes(k),!s.synced?uiText('请同步工作指令'):'Skydive '+(labels[k]||uiText('待检查')))
+  if(s.status.initializing)status($('sky'),false,uiText('正在同步初始指令…'))
+  else if(s.status.initial_notice==='conflict')status($('sky'),false,uiText('已保留原指令，请核对后同步'))
+  else if(s.status.initial_notice==='failed')status($('sky'),false,uiText('初始化未完成，请手动同步'))
+  else if(!s.synced&&k==='accessibility')status($('sky'),false,labels[k])
+  if(s.status.initial_notice==='return'&&!returnNotified){
+   returnNotified=true
+   toast(uiText('已同步，请返回 ChatGPT'))
+  }
   if(s.status.rules_draft&&k==='ready')status($('sky'),false,uiText('工作指令草稿待同步'))
   drawRooms(s);drawMessages(s)
   $('clearHistory').disabled=!s.rooms.some(r=>r.stamp!=null)
@@ -599,7 +635,7 @@ $('clearConfirm').onclick=async()=>{
  $('clearCancel').disabled=$('clearConfirm').disabled=true
  try{
   const deleted=await rpc('clear_history',{token:clearToken})
-  for(const d of drafts.values()){d.mid='';d.selected=false;resetKeys(d)}
+  for(const d of drafts.values()){d.mid=d.pending='';d.selected=false;resetKeys(d)}
   $('picked').replaceChildren()
   count=50;lastRooms=lastMessages=null
   $('stream').replaceChildren();$('composer').hidden=true
@@ -1102,12 +1138,13 @@ $('archiveCommit').onclick=async()=>{
 }
 $('addTask').onclick=()=>{
  const d=draft()
- const source=d.selected&&d.mid?.startsWith('om_')?d.mid:null
+ const selected=d.mid||d.pending
+ const source=d.selected&&!d.invalid&&selected.startsWith('om_')?selected:null
  const field=taskRow({id:randomKey(),body:'',version:0,source,originChat:chat})
  field.focus();field.scrollIntoView({block:'nearest'})
 }
 showJournal(false)
-let preferences, syncing=false, activeEditor='rules'
+let preferences, syncing=false, activeEditor='rules', defaults, beforeRestore
 const editors={rules:'ruleTab',memory:'memoryTab',evolution:'evolutionTab'}
 function editSection(name){
  activeEditor=name
@@ -1116,6 +1153,7 @@ function editSection(name){
   $(field).hidden=field!==name
  }
  $('accounts').hidden=name!=='memory'
+ $('restoreTools').hidden=name!=='rules'
  const automatic=!preferences.migrating&&name==='evolution'
  $('editorHint').textContent=automatic
   ?uiText('保存后与工作指令、知识库一起同步到 Skydive。精简后仍放不下的经验，可注明适用场景并引用本机 Markdown 文件。')
@@ -1148,6 +1186,10 @@ $('passwords').onclick=async()=>{
 }
 $('settings').onclick=async()=>{
  preferences=await rpc('rules')
+ defaults=await rpc('initial_rules').catch(()=>null)
+ $('restoreLanguage').value=defaults?.language||(english?'en':'zh')
+ $('undoRestore').hidden=true
+ beforeRestore=null
  $('rules').value=preferences.draft??preferences.value
  $('memory').value=preferences.memory
  $('evolution').value=preferences.evolution.body
@@ -1155,15 +1197,33 @@ $('settings').onclick=async()=>{
  editSection('rules')
  if(preferences.draft)$('err').textContent=uiText('已恢复工作指令草稿，请核对后保存并同步。')
 }
+function setRulesDraft(text){
+ $('rules').value=text
+ $('rules').scrollTop=0
+ usage()
+}
+$('restoreRules').onclick=()=>{
+ if(!defaults){$('err').textContent=uiText('无法读取初始指令，请重新安装工作台。');return}
+ beforeRestore??=$('rules').value
+ setRulesDraft(defaults.templates[$('restoreLanguage').value])
+ $('undoRestore').hidden=false
+ if(!preferences.migrating&&!$('err').textContent)$('editorHint').textContent=uiText('已恢复初始指令草稿。知识库和自进化记忆保持不变，保存并同步后生效。')
+}
+$('undoRestore').onclick=()=>{
+ setRulesDraft(beforeRestore)
+ beforeRestore=null
+ $('undoRestore').hidden=true
+ editSection('rules')
+}
 $('preferences').oncancel=e=>{if(syncing)e.preventDefault()}
 $('preferences').onclose=()=>{
  for(const name of Object.keys(editors))$(name).value=''
- preferences=null
+ preferences=defaults=beforeRestore=null
 }
 $('cancel').onclick=()=>$('preferences').close()
 function freezePreferences(busy){
  syncing=busy
- for(const id of [...Object.keys(editors),...Object.values(editors),'save','cancel','passwords'])$(id).disabled=busy
+ for(const id of [...Object.keys(editors),...Object.values(editors),'save','cancel','passwords','restoreLanguage','restoreRules','undoRestore'])$(id).disabled=busy
 }
 $('save').onclick=async()=>{
  if(syncing)return
@@ -1199,7 +1259,7 @@ $('save').onclick=async()=>{
 }
 $('compose').oninput=()=>{
  const d=draft();d.text=$('compose').value;d.key=null
- $('send').disabled=!!d.sending||(!d.text.trim()&&!d.files.length)
+ updateSend(d)
 }
 $('compose').onkeydown=e=>{if(e.metaKey&&e.key==='Enter'&&!e.isComposing)$('send').click()}
 function resetKeys(d){
@@ -1213,13 +1273,13 @@ function discard(d,item){
  d.files.splice(i,1)
 }
 function attach(d,files,requested){
- if(d.sending||!d.mid||clearing)return
+ if(d.sending||clearing)return
  const skipped=[]
  for(const file of files){
   const image=/^image\/(png|jpeg|gif|webp)$/i.test(file.type)
   const kind=requested||(image?'image':'file')
   const filename=file.name||(kind==='image'?uiText('截图.png'):uiText('附件'))
-  const limit=kind==='image'?10:25
+  const limit=kind==='image'?10:30
   if(kind==='image'&&!image){skipped.push(filename+uiText(' 格式不支持'));continue}
   if(!file.size||file.size>limit*1024*1024){
    skipped.push(filename+(file.size?uiText(' 超过 ')+limit+' MB':uiText(' 为空文件')));continue
@@ -1263,10 +1323,10 @@ function randomKey(){
  return Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
 }
 $('send').onclick=async()=>{
- const d=draft(),target={chat,mid:d.mid}
+ const d=draft(),target={chat,mid:d.mid,pending:d.pending}
  const room=state.rooms.find(r=>r.chat===chat)?.title||''
  const total=d.files.length+Number(!!d.text.trim())
- if(!d.mid||d.sending||!total||clearing)return
+ if($('composer').hidden||state.chat!==chat||d.invalid||d.sending||!total||clearing)return
  d.sending=true
  let sent=0
  try{
@@ -1283,11 +1343,10 @@ $('send').onclick=async()=>{
    if(item)discard(d,item)
    else{d.text='';d.key=null}
   }
-  d.mid='';d.selected=false;lastMessages=null
+  d.mid=d.pending='';d.selected=false;lastMessages=null
   if(total>1)toast(room+uiText(' 已发送全部 ')+total+uiText(' 条消息'))
  }catch(e){
   if(e.message===uiText('原消息已撤回，无需回复。')){
-   d.mid='';d.selected=true
    toast(e.message)
    return
   }

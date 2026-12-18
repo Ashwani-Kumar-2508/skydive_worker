@@ -42,7 +42,7 @@ The queue keeps unfinished work visible. Skydive decides when to switch tasks. A
 
 Skydive uses the workbench as its chat app. Teammates can keep using their own.
 
-- **Feishu · Available now.** Direct messages and group @mentions can start a task. Mention the worker again for updates in a group. It can reply to the original message with text, images or files.
+- **Feishu · Available now.** Direct messages and group @mentions can start a task. Mention the worker again for updates in a group. It decides whether to send text, images or files directly or quote the original request.
 - **WeChat and Slack · Planned.** We want to bring conversations from more channels to the same desk.
 
 You maintain the instructions and knowledge base. Skydive maintains its own memory. All three sync to Skydive and are shared across conversations. Keep credentials and personal data out of them.
@@ -66,6 +66,9 @@ The Octer integration will be optional. Self-Evolving Memory already works witho
 You'll need macOS 26 or later, access to [Skydive in ChatGPT for Mac](https://learn.chatgpt.com/docs/features/skydive) and a Feishu bot. Keep the Mac awake and unlocked. The worker uses the Feishu CLI, Swift, WebKit and SQLite. It runs without a public webhook, a separate model API key or an always-on Codex process.
 
 Switch between English and Chinese at the top right of Worker Desk. Messages, drafts and memory keep their original text.
+
+> [!WARNING]
+> On first install, Worker Desk fills empty Skydive instructions with the [English](WORK_RULES.en.md) or [Chinese](WORK_RULES.md) template. Both grant broad permission to send messages and files, sign in and retain private data and credentials. Review the template before installing. You can edit it later or choose **Instructions & Memory → Instructions → Restore defaults** and **Save and sync**.
 
 **With Codex** — paste this into Codex on the target Mac.
 

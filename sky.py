@@ -73,6 +73,55 @@ def with_evolution(protected, body):
     return protected + EVOLUTION_BREAK + body.strip() if body.strip() else protected
 
 
+def install_defaults(state, language):
+    """Keep both original templates independent of edits, upgrades and UI language."""
+    if language not in ('zh', 'en'):
+        raise ValueError('invalid language')
+    defaults = state/'defaults'
+    defaults.mkdir(mode=0o700, exist_ok=True)
+    for code, name in [('zh','WORK_RULES.md'), ('en','WORK_RULES.en.md')]:
+        path = defaults/(code+'.md')
+        if not path.exists():
+            text = combine(RULES.with_name(name).read_text(), '')
+            path.write_text(text+'\n')
+    if not (defaults/'language').exists():
+        (defaults/'language').write_text(language)
+    active = state/'WORK_RULES.md'
+    marker = state/'.rules-initialized'
+    if not active.exists() and not marker.exists():
+        value = (defaults/(language+'.md')).read_text()
+        active.write_text(value)
+        if not any((state/name).exists() for name in
+                   ('config.json', 'messages.sqlite', 'rules.sha256', 'WORK_RULES.draft.json')):
+            (state/'.rules-pending').write_text(digest(value.strip()))
+    marker.touch()
+
+
+def initial_rules():
+    defaults = RULES.parent/'defaults'
+    language = (defaults/'language').read_text().strip()
+    if language not in ('zh','en'):
+        raise Blocked('rules')
+    templates = {code: combine((defaults/(code+'.md')).read_text(), '') for code in ('zh','en')}
+    return dict(language=language, templates=templates)
+
+
+def initialize_rules(evolution):
+    """Consume a fresh install ticket once. Never auto-publish edited or migrated data."""
+    ticket = RULES.with_name('.rules-pending')
+    if not ticket.exists():
+        return
+    revision = ticket.read_text()
+    ticket.unlink()
+    if (evolution or RULES.with_name('rules.sha256').exists()
+            or RULES.with_suffix('.draft.json').exists()):
+        return
+    prefs = preferences()
+    if prefs['revision'] != revision or prefs['memory']:
+        return
+    return sync(prefs['value'], revision=revision, initialize=True)
+
+
 def ax(op='tree',**args):
     print(json.dumps(dict(op=op,**args)),flush=True)
     s=sys.stdin.readline()
@@ -187,7 +236,8 @@ def synced(evolution=''):
         return False
 
 
-def sync(value, memory='', revision=None, *, current_evolution='', evolution=None, memory_only=False):
+def sync(value, memory='', revision=None, *, current_evolution='', evolution=None, memory_only=False,
+         initialize=False):
     # Only a full save updates the instructions and knowledge base. Memory edits reuse them verbatim.
     old = load_rules()
     if revision is not None and digest(old) != revision:
@@ -202,10 +252,10 @@ def sync(value, memory='', revision=None, *, current_evolution='', evolution=Non
     elif not memory_only and synced():
         # Upgrade from versions where the existing memory was local only.
         expected = old
+    mode = 'initialize' if initialize else 'memory' if memory_only else 'replace'
     try:
         proc = subprocess.run([os.path.abspath('SyncRules')],
-                              input=json.dumps(dict(value=rules, expected=expected,
-                                                    mode='memory' if memory_only else 'replace')),
+                              input=json.dumps(dict(value=rules, expected=expected, mode=mode)),
                               capture_output=True, text=True, timeout=45)
     except subprocess.TimeoutExpired as exc:
         raise Blocked('sync_timeout') from exc
@@ -224,6 +274,7 @@ def sync(value, memory='', revision=None, *, current_evolution='', evolution=Non
     temp = stamp.with_suffix('.tmp.sha256')
     temp.write_text(digest(rules))
     temp.replace(stamp)
+    RULES.with_name('.rules-pending').unlink(missing_ok=True)
     # Settings navigation is independent of the verified content on disk.
     if outcome == 'verified_return_pending':
         reason = proc.stderr.strip()
