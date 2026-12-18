@@ -1,5 +1,6 @@
 import AppKit
 import WebKit
+import CoreImage
 
 // The bundled document communicates only over the parent process's pipes.
 final class Desk: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate, NSApplicationDelegate {
@@ -51,7 +52,25 @@ final class Desk: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDe
         }
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { exit(1) }
-    func deliver(_ object: [String:Any]) {
+    private var lastCode: (url: String, image: String)?
+    func deliver(_ packet: [String:Any]) {
+        var object = packet
+        if var value = object["value"] as? [String:Any],
+           let url = value.removeValue(forKey:"verification") as? String {
+            if lastCode?.url != url {
+                lastCode = nil
+                let parameters: [String:Any] = ["inputMessage":Data(url.utf8),"inputCorrectionLevel":"M"]
+                if let code = CIFilter(name:"CIQRCodeGenerator",parameters:parameters)?.outputImage,
+                   let png = NSBitmapImageRep(ciImage:code.transformed(by:CGAffineTransform(scaleX:6,y:6)))
+                    .representation(using:.png,properties:[:]) {
+                    lastCode = (url,"data:image/png;base64," + png.base64EncodedString())
+                }
+            }
+            value["qr"] = lastCode?.image
+            object["value"] = value
+        } else if object["value"] is [String:Any] {
+            lastCode = nil
+        }
         web.callAsyncJavaScript("window.receive(packet)", arguments:["packet":object],
                                 in:nil, in:.page, completionHandler:nil)
     }
@@ -150,9 +169,15 @@ final class Desk: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDe
         window.minSize = NSSize(width:900,height:580)
         window.contentView = web
         window.center()
-        window.setFrameAutosaveName("FeishuDesk")
+        if CommandLine.arguments.contains("--setup") {
+            window.setContentSize(NSSize(width:920,height:640))
+            window.center()
+        } else {
+            window.setFrameAutosaveName("FeishuDesk")
+        }
         updateMenu()
-        let html = try String(contentsOfFile:"desk.html",encoding:.utf8)
+        let page = CommandLine.arguments.contains("--setup") ? "setup.html" : "desk.html"
+        let html = try String(contentsOfFile:page,encoding:.utf8)
         web.loadHTMLString(html,baseURL:nil)
         show()
         DispatchQueue.global().async {

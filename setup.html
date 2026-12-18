@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Skydive Worker</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f8f8;color:#192e30;font:15px/1.6 -apple-system,BlinkMacSystemFont,sans-serif}
+header,main,footer{max-width:870px;margin:auto;padding:0 24px}header{display:flex;align-items:center;justify-content:space-between;height:78px}
+header b{font-weight:600;display:flex;align-items:center;gap:12px}svg{width:34px;height:34px}
+button,input{font:inherit;font-size:14px;padding:9px 16px;border-radius:9px;border:1px solid #d3dede;background:white;color:#264345}
+button{cursor:pointer;font-weight:500}button:hover{background:#edf3f2}button:focus-visible,input:focus{outline:3px solid #83c3bb}
+.primary{color:white;border-color:#11675f;background:#11675f}.primary:hover{background:#08544d}main{display:grid;grid-template-columns:1.9fr 1fr;gap:16px}
+section,aside{background:white;border:1px solid #dce5e4;border-radius:18px;padding:30px;min-height:405px}
+aside{padding:25px}h1{font-size:26px;line-height:1.25;letter-spacing:-.4px;margin:12px 0}h2{font-size:16px;margin:0 0 12px}
+p{margin:8px 0 20px;color:#506669}small,footer{color:#617677;font-size:13px}footer{padding-top:18px;padding-bottom:20px}
+.tag{color:#106d63;letter-spacing:.08em;font-weight:600;font-size:12px}hr{border:0;border-bottom:1px solid #e5eceb;margin:22px 0}
+input{display:block;width:100%;margin:10px 0}button{margin:3px 6px 3px 0}
+#qr{width:188px;height:188px;display:block;margin:0 auto 12px;image-rendering:pixelated;border:10px solid white}
+#detail{overflow-wrap:anywhere}#detail p{margin-bottom:12px}#mac p{font-size:14px}#mac button{padding:6px 12px}
+</style>
+<header><b><svg viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="10" fill="#11675f"/><path d="M7 11l11 7 11-7M7 18l11 7 11-7" stroke="white" stroke-width="2.5" stroke-linejoin="round"/></svg>Skydive Worker</b><button id="lang"></button></header>
+<main><section><div class="tag" id="tag"></div><div id="detail" aria-live="polite"></div></section><aside id="mac"></aside></main>
+<footer></footer>
+<script>
+const $=s=>document.querySelector(s),detail=$('#detail')
+let en=window.workerEnglish,t=(zh,eng)=>en?eng:zh,id=0,last='',mac='',form=false,copy=0
+function send(op,fields={}){window.webkit.messageHandlers.desk.postMessage({op,id:++id,...fields});return id}
+function add(tag,text,parent=detail){let el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
+function button(label,action,primary=false,parent=detail){
+ let b=add('button',label,parent);b.onclick=()=>typeof action==='string'?send(action):action()
+ if(primary)b.className='primary'
+}
+function show(v){
+ const p=v.phase
+ if(mac!==v.sky){
+  mac=v.sky
+  const a=$('#mac');a.replaceChildren()
+  add('h2',t('本机安装','Local setup'),a)
+  add('div',t('✓  工作台和飞书 CLI 已安装','✓  Workbench and CLI installed'),a)
+  add('hr','',a);add('h2',t('Mac 授权','Mac permissions'),a)
+  if(mac==='accessibility'){
+   add('p',t('允许 FeishuSkydive 使用辅助功能，用于投递提醒和同步指令。','Allow FeishuSkydive in Accessibility to deliver notifications and sync instructions.'),a)
+   button(t('打开辅助功能','Open Accessibility'),'access',false,a)
+  }else add('div',t('✓  已允许辅助功能','✓  Accessibility allowed'),a)
+  add('hr','',a);add('h2','Skydive',a)
+  if(mac==='ready')add('div',t('✓  输入框已就绪','✓  Ready for input'),a)
+  else{
+   add('p',t('在 ChatGPT 打开 Skydive，完成首次授权，展开空白文字输入框。已有草稿请先处理。','Open Skydive in ChatGPT, grant its permissions and expand the empty text box. Save any draft first.'),a)
+   button(t('打开 ChatGPT','Open ChatGPT'),'chat',false,a)
+  }
+ }
+ if(last===p)return
+ last=p;detail.replaceChildren()
+ const title=(a,b)=>add('h1',t(a,b)),desc=(a,b)=>add('p',t(a,b))
+ const back=()=>button(t('重新检查','Check again'),'check')
+ if(p==='choice'||p==='invalid'){
+  if(form||p==='invalid'){
+   title('连接已有应用','Connect an existing app')
+   desc('凭据只交给本机飞书 CLI。请勿发到聊天中。','Credentials go directly to the local Feishu CLI. Keep them out of chat.')
+   const aid=add('input',''),secret=add('input','')
+   aid.placeholder='App ID · cli_…';secret.type='password';secret.placeholder='App Secret';secret.autocomplete='off'
+   if(p==='invalid')desc('应用配置失败，请核对凭据和网络。','Check your credentials and connection.')
+   button(t('连接','Connect'),()=>{send('import',{app:aid.value,secret:secret.value});secret.value='';form=false},true)
+   button(t('返回','Back'),()=>{form=false;last='';send('check')})
+  }else{
+   title('绑定飞书机器人','Connect a Feishu bot')
+   desc('用飞书扫码新建一个应用，或连接你已有的自建应用。请使用应用所有者账号完成确认。','Scan with Feishu to create an app or connect an existing custom app. Confirm with the app owner’s account.')
+   button(t('扫码新建应用','Create with QR code'),'new',true)
+   button(t('连接已有应用','Use existing app'),()=>{form=true;last='';show(v)})
+   add('hr','')
+   add('small',t('绑定完成后自动进入工作台。默认只有应用所有者可以派活。','The workbench opens automatically after binding. Only the app owner can assign work by default.'))
+  }
+ }else if(p==='login'||p==='create'){
+  if(p==='login')title('请应用所有者扫码登录','Sign in as app owner')
+  else title('用飞书扫码新建应用','Scan to create an app')
+  desc('在飞书中确认后会自动继续。请勿转发二维码。','Confirm in Feishu to continue. Keep the code private.')
+  if(v.qr){let img=add('img','');img.id='qr';img.src=v.qr;img.alt=t('飞书授权二维码','Feishu authorization QR code')}
+  button(t('在浏览器中打开','Open in browser'),'authorize',true)
+  button(t('取消','Cancel'),'cancel')
+ }else if(p==='existing'||p==='owner'){
+  title('确认当前飞书应用','Confirm the active app')
+  add('p',v.app)
+  desc('请使用应用所有者账号。若要使用其他应用，请在飞书 CLI 切换后重新检查。','Use the app owner’s account. To use a different app, switch in Feishu CLI and check again.')
+  if(p==='owner')button(t('换用所有者登录','Sign in as owner'),'login',true)
+  else button(t('继续绑定','Connect'),'connect',true)
+  back()
+ }else if(p==='permissions'){
+  title('核对应用设置','Check app settings')
+  if(!en&&v.reason)add('small',v.reason)
+  desc('启用机器人，导入应用权限，订阅长连接事件 im.message.receive_v1 并发布。完整权限包含群消息读取，请先确认使用范围。','Enable the bot, import permissions, subscribe to im.message.receive_v1 using a persistent connection and publish. Review group message access before importing.')
+  button(t('飞书开放平台','Developer console'),'console',true)
+  button(t('复制权限 JSON','Copy scopes'),()=>{copy=send('copy',{text:v.scopes})})
+  button(t('立即复查','Retry now'),'connect')
+  add('p',t('每 30 秒自动复查。','Rechecking every 30 seconds.')).id='feedback'
+ }else if(p==='error'||p==='expired'){
+  title('连接尚未完成','Connection incomplete')
+  desc('二维码可能已过期，或飞书 CLI 未能连接。请检查网络并重试，已有配置会保留。','The code may have expired or Feishu CLI could not connect. Check your network and retry. Existing profiles are preserved.')
+  back()
+ }else title('正在检查连接…','Checking connection…')
+}
+function labels(){
+ $('#lang').textContent=en?'简体中文':'English'
+ $('#tag').textContent=t('首次设置  /  飞书','SETUP  /  FEISHU')
+ $('footer').textContent=t('首次同步仅填入空白指令。初始模板包含发送消息、登录等广泛授权，并允许记录私密信息与凭证。请在「指令与记忆」中核对。','Initial sync fills only empty instructions. Defaults authorize sending and sign-in and allow storing private data and credentials. Review Instructions & Memory.')
+}
+window.receive=r=>{
+ if(r.id===copy&&$('#feedback'))$('#feedback').textContent=r.error||t('已复制','Copied')
+ if(r.value&&r.value.phase)show(r.value)
+}
+$('#lang').onclick=()=>{en=!en;labels();last=mac='';send('language',{code:en?'en':'zh'});send('poll')}
+labels();send('poll');setInterval(()=>send('poll'),1200)
+</script>
+</html>

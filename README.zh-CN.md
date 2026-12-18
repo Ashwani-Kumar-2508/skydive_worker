@@ -67,11 +67,11 @@ https://github.com/user-attachments/assets/1747b48d-72d7-4c16-9e68-9cac5db12da8
 **把下面整段复制给目标 Mac 上的 Codex。** [独立安装指南](INSTALL.md) 从一台空白 Mac 写起，包含克隆、依赖、飞书应用、系统授权、编译、启动和原消息验收。
 
 ```text
-请在这台 Mac 上安装并验收 octer-ai/skydive_worker。
-读取 https://raw.githubusercontent.com/octer-ai/skydive_worker/main/INSTALL.md 并按顺序执行。
-先检查已有安装和飞书身份，不覆盖原配置。需要我登录、扫码、授权或在飞书发验收消息时，告诉我当前一步，完成后继续。
-用 --wait-reply 验证本次私聊收到了原消息回复 42。最后报告安装路径、检查结果和未完成项。
+在这台 Mac 上安装 skydive_worker。请直接执行以下命令，保留已有配置，由我在弹窗里绑定飞书和授权。报告安装结果和待办，未验收请勿声称收发成功。
+d=$(mktemp -d) && curl -fsSL --retry 3 https://raw.githubusercontent.com/octer-ai/skydive_worker/main/setup.sh -o "$d/setup.sh" && bash "$d/setup.sh"
 ```
+
+安装器会检查开发工具、ChatGPT 和飞书 CLI。登录并打开 Skydive，按系统提示授权。在自动弹出的工作台扫码新建应用或连接已有应用。关闭窗口后重新运行同一条提示词即可继续。
 
 已有可用的 Skydive 和配置好的飞书机器人？可以直接在终端运行。
 
@@ -88,7 +88,7 @@ bash install.sh --check && bash install.sh
 ```
 
 > [!IMPORTANT]
-> 需要 macOS 26 或更高版本、能使用 Skydive 的 ChatGPT 桌面端和飞书应用。首次安装默认只有应用所有者能派活。Skydive 可以操作当前 Mac 已登录的应用，建议用独立的 macOS 工作账号。[开放给指定同事或群聊](docs/USAGE.md#使用范围) 前，请确认他们可以使用哪些数据和应用。
+> 需要 macOS 26 或更高版本、具备 Skydive 权限的账号和飞书账号。首次安装默认只有应用所有者能派活。Skydive 可以操作当前 Mac 已登录的应用，建议用独立的 macOS 工作账号。[开放给指定同事或群聊](docs/USAGE.md#使用范围) 前，请确认他们可以使用哪些数据和应用。
 
 ## 它会记住什么
 

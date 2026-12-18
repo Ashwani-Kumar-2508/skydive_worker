@@ -196,6 +196,9 @@ def main():
     lock = open('service.lock','w')
     fcntl.flock(lock,fcntl.LOCK_EX)
     Path('pid').write_text(str(os.getppid()))
+    if not fs.CONFIG.exists() and Path('setup-cli').is_file():
+        import onboarding
+        onboarding.run()
     cfg = json.loads(fs.CONFIG.read_text())
     fs.CLI = cfg['cli']
     desk = Desk(cfg)

@@ -21,6 +21,8 @@ HINTS = {
 def issues(status, now):
     if not 0 <= now - status.get('updated', 0) <= 15:
         return ['状态文件缺失或过期，请执行 bash service.sh status 检查服务。']
+    if status.get('setup'):
+        return ['请在工作台完成飞书绑定。']
     errors = []
     if status.get('feishu') != 'listening':
         errors.append('飞书未监听，请执行 bash install.sh --check。')
@@ -72,7 +74,9 @@ def wait_for(probe, seconds):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--wait-reply', action='store_true', help='等待所有者私聊验收')
+    options = parser.add_mutually_exclusive_group()
+    options.add_argument('--setup', action='store_true', help='检查安装和绑定窗口')
+    options.add_argument('--wait-reply', action='store_true', help='等待所有者私聊验收')
     args = parser.parse_args()
     label = subprocess.check_output(['bash', str(Path(__file__).resolve().parents[1]/'service.sh'), 'label'],
                                     text=True).strip()
@@ -80,11 +84,30 @@ def main():
                       capture_output=True).returncode:
         raise SystemExit('未找到运行中的工作台。已安装时执行 bash service.sh start。')
 
-    def probe():
+    def read():
         try:
-            status = json.loads((STATE/'status.json').read_text())
+            return json.loads((STATE/'status.json').read_text())
         except (OSError, ValueError):
-            status = {}
+            return {}
+
+    if args.setup:
+        def installed():
+            status = read()
+            if not status.get('window') or not 0 <= time.time()-status.get('updated',0) <= 15:
+                return '工作台未响应，请检查当前用户的图形会话和 service.log。'
+            if status.get('setup'):
+                print('INSTALLED_WAITING_FOR_FEISHU', status['setup'], '· 请在工作台完成绑定。')
+            elif issues(status, time.time()):
+                print('INSTALLED_PENDING', ' '.join(issues(status, time.time())))
+            else:
+                print('READY · 本机已就绪。真实私聊收发需另行验收。')
+            if status.get('skydive') in HINTS:
+                print(HINTS[status['skydive']])
+        wait_for(installed, 45)
+        return
+
+    def probe():
+        status = read()
         return '\n'.join(issues(status, time.time()))
 
     wait_for(probe, 60)

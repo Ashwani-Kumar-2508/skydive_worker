@@ -2,6 +2,29 @@
 
 [English installation guide](INSTALL.en.md) · [返回首页](README.zh-CN.md)
 
+## 一次安装
+
+在目标 Mac 上把下面这段发给 Codex。已有最新源码时直接执行 `bash setup.sh`。
+
+```text
+在这台 Mac 上安装 skydive_worker。请直接执行以下命令，保留已有配置，由我在弹窗里绑定飞书和授权。报告安装结果和待办，未验收请勿声称收发成功。
+d=$(mktemp -d) && curl -fsSL --retry 3 https://raw.githubusercontent.com/octer-ai/skydive_worker/main/setup.sh -o "$d/setup.sh" && bash "$d/setup.sh"
+```
+
+安装器会检查开发工具、ChatGPT 和飞书 CLI。登录并打开 Skydive，按系统提示授权。在自动弹出的工作台扫码新建应用或连接已有应用。关闭窗口后重新运行同一条提示词即可继续。
+
+独立脚本会新建源码目录。缺少 ChatGPT 且有 Applications 写入权限时会下载含 Skydive 的桌面版并核验签名和应用身份。遇到旧版本会保留原应用并等待手动更新。
+
+- **INSTALLED_WAITING_FOR_FEISHU** 表示绑定窗口已响应。使用应用所有者账号确认并按提示完成发布，Codex 退出后仍会自动复查。
+- **INSTALLED_PENDING** 表示还有检查未通过。**READY** 表示本机就绪。在输出的 WORKER_SOURCE 目录执行 `/usr/bin/python3 scripts/verify.py --wait-reply` 验收真实私聊。
+- 升级前先保存草稿，在新版源码目录执行 `bash setup.sh --upgrade`。
+
+首次同步只填入空白指令。[初始模板](WORK_RULES.md)包含发送、登录等广泛授权，允许记录隐私和凭证，请在安装前核对。
+
+## 手动安装与收发验收
+
+下文用于排障、手动安装和收发验收。跳过上面已完成的步骤。
+
 这份指南可单独交给目标 Mac 上的 Codex。目标是让应用所有者私聊飞书机器人，Skydive 在本机读到消息，机器人在**同一条消息下回复 42**。成功编译、窗口出现或飞书显示已连接，都只是中间步骤。
 
 | 已有条件 | 从这里开始 |

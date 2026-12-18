@@ -102,7 +102,11 @@ def missing_scopes(scopes):
     return sorted(missing)
 
 
-def bind():
+class OwnerMismatch(RuntimeError):
+    pass
+
+
+def bind(expected=None):
     try:
         auth = invoke(['auth', 'status', '--json'])
     except (RuntimeError, ValueError) as exc:
@@ -110,6 +114,8 @@ def bind():
     aid = auth.get('appId') or ''
     if not re.fullmatch('cli_[a-zA-Z0-9]+', aid):
         raise ValueError('请先运行 lark-cli config init 配置飞书应用。')
+    if expected and expected != aid:
+        raise RuntimeError('当前飞书应用已切换，请重新核对。')
     identity = (auth.get('identities') or {}).get('user') or {}
     if not identity.get('openId'):
         raise RuntimeError('请由应用所有者执行 lark-cli auth login。')
@@ -119,13 +125,15 @@ def bind():
         raise RuntimeError('无法读取飞书应用信息，请检查 application:application:self_manage、应用发布状态和网络。') from exc
     owner = app['owner']['owner_id']
     if not USER.fullmatch(owner) or owner != identity.get('openId'):
-        raise RuntimeError('请使用应用所有者的飞书账号配置 CLI')
+        raise OwnerMismatch('请使用应用所有者的飞书账号配置 CLI')
     scopes = {s['scope'] for s in app['scopes'] if 'tenant' in s.get('token_types', ['tenant'])}
     missing = missing_scopes(scopes)
     if missing:
         print('完整功能缺少以下应用权限，请批量导入 feishu-scopes.json。'
               ' Missing app scopes for full functionality. Batch import feishu-scopes.json.',
               ', '.join(missing), file=sys.stderr)
+    if expected and 'im:message.p2p_msg:readonly' in missing:
+        raise RuntimeError('请开通 im:message.p2p_msg:readonly 并发布应用版本。')
     if 'im:message:send_as_bot' not in scopes:
         raise RuntimeError('请开通 im:message:send_as_bot 权限并发布应用版本。')
     cfg = json.loads(CONFIG.read_text()) if CONFIG.exists() else dict(app=aid, owner=owner)
@@ -144,9 +152,11 @@ def bind():
     if not USER.fullmatch(cfg['bot']):
         raise ValueError('无法核对机器人 ID')
     verify(cfg)
-    CONFIG.write_text(json.dumps(cfg, ensure_ascii=False, indent=2))
-    CONFIG.chmod(0o600)
-    print('绑定成功', info['app_name'])
+    tmp = CONFIG.with_suffix('.tmp')
+    tmp.write_text(json.dumps(cfg, ensure_ascii=False, indent=2))
+    tmp.chmod(0o600)
+    tmp.replace(CONFIG)
+    return cfg
 
 
 def is_request(d, cfg):
@@ -233,7 +243,7 @@ def reply(mid, key, text=None, filename=None, kind=None, cwd=None, *, chat=None)
 if __name__ == '__main__':
     os.umask(0o077)
     try:
-        bind()
+        print('绑定成功', bind()['name'])
     except (KeyError, TypeError, subprocess.TimeoutExpired, OSError, ValueError, RuntimeError) as exc:
         reason = str(exc) if isinstance(exc, (ValueError, RuntimeError)) else ''
         if not reason or reason in ('CLI failed', 'Feishu rejected request'):

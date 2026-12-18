@@ -2,6 +2,27 @@
 
 [中文](INSTALL.md) · [English overview](README.md)
 
+## Guided install
+
+Paste this into Codex on the target Mac. In a fresh checkout, run `bash setup.sh` directly.
+
+```text
+Install skydive_worker on this Mac. Run the command below and preserve existing settings. I'll connect Feishu and grant permissions in the setup window. Report the installation status and pending steps. Only claim delivery after verification.
+d=$(mktemp -d) && curl -fsSL --retry 3 https://raw.githubusercontent.com/octer-ai/skydive_worker/main/setup.sh -o "$d/setup.sh" && bash "$d/setup.sh"
+```
+
+Setup checks Command Line Tools, ChatGPT and the Feishu CLI. Sign in, open Skydive and approve Mac permissions. Create a bot by scanning a code or connect an existing app in the setup window. Repeat the prompt to reopen setup.
+
+The script uses a fresh directory. If ChatGPT is missing and Applications is writable, it downloads the desktop build with Skydive and verifies its signature and identity. It preserves old copies and waits for manual updates.
+
+**INSTALLED_WAITING_FOR_FEISHU** means the window has responded. Approve as app owner and complete publishing as prompted. Automatic checks continue after Codex exits. **INSTALLED_PENDING** means checks remain. **READY** covers local checks. For delivery, run `/usr/bin/python3 scripts/verify.py --wait-reply` in the printed WORKER_SOURCE directory. Save drafts before an explicit `bash setup.sh --upgrade`.
+
+On first sync, empty Skydive instructions receive a [default template](WORK_RULES.en.md) with broad authorization including sending, login and storing sensitive information. Review it before installing.
+
+## Manual setup and delivery verification
+
+Skip steps already completed by guided setup.
+
 **Success means the bot replies 42 to the exact private message sent by the Feishu app owner.** A running app window alone does not verify delivery.
 
 If you are Codex, perform each step on the target Mac. Skip completed steps after checking them. Pause for the owner to sign in, authorize macOS access, confirm a Feishu action or send the test message. Resume after confirmation. Keep passwords, app secrets, tokens and login links out of the chat and logs. Preserve existing installs, app bindings and access policies.

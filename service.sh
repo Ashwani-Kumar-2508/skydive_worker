@@ -13,8 +13,10 @@ case ${1:-status} in
   label) echo "$label" ;;
   status)
     if launchctl print "$domain/$label" >/dev/null 2>&1; then
+      if [ ! -f "$state/status.json" ]; then echo "正在启动"; exit 0; fi
       cat "$state/status.json"
       echo
+      [ -f "$state/config.json" ] || exit 0
       cli=$(/usr/bin/python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["cli"])' "$state/config.json")
       "$cli" event status
     else

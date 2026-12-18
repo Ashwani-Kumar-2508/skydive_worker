@@ -63,7 +63,7 @@ The Octer integration will be optional. Self-Evolving Memory already works witho
 
 ## Install
 
-You'll need macOS 26 or later, access to [Skydive in ChatGPT for Mac](https://learn.chatgpt.com/docs/features/skydive) and a Feishu bot. Keep the Mac awake and unlocked. The worker uses the Feishu CLI, Swift, WebKit and SQLite. It runs without a public webhook, a separate model API key or an always-on Codex process.
+You'll need macOS 26 or later, access to [Skydive in ChatGPT for Mac](https://learn.chatgpt.com/docs/features/skydive) and a Feishu account. Keep the Mac awake and unlocked. The worker uses the Feishu CLI, Swift, WebKit and SQLite. It runs without a public webhook, a separate model API key or an always-on Codex process.
 
 Switch between English and Chinese at the top right of Worker Desk. Messages, drafts and memory keep their original text.
 
@@ -73,13 +73,11 @@ Switch between English and Chinese at the top right of Worker Desk. Messages, dr
 **With Codex** — paste this into Codex on the target Mac.
 
 ```text
-Read https://raw.githubusercontent.com/octer-ai/skydive_worker/main/INSTALL.en.md
-and follow it in order on this Mac. Explain the steps to me in English.
-Check for existing installs and Feishu identity first. Preserve existing settings.
-Pause for my sign-in, permission prompts and the test message, then continue.
-Run scripts/verify.py --wait-reply and verify the bot replied 42 to that exact
-message. Report the install path, checks and any remaining blockers.
+Install skydive_worker on this Mac. Run the command below and preserve existing settings. I'll connect Feishu and grant permissions in the setup window. Report the installation status and pending steps. Only claim delivery after verification.
+d=$(mktemp -d) && curl -fsSL --retry 3 https://raw.githubusercontent.com/octer-ai/skydive_worker/main/setup.sh -o "$d/setup.sh" && bash "$d/setup.sh"
 ```
+
+Setup checks Command Line Tools, ChatGPT and the Feishu CLI. Sign in, open Skydive and approve Mac permissions. Create a bot by scanning a code or connect an existing app in the setup window. Repeat the prompt to reopen setup.
 
 **By hand** — follow the [step-by-step installation guide](INSTALL.en.md). The final test asks you to send a unique private message, then checks for the reply to that specific message.
 
