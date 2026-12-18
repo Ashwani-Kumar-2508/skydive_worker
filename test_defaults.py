@@ -1,4 +1,4 @@
-"""First install, upgrade and restoring the two original templates, entirely offline."""
+"""First install, upgrade and viewing the two original templates, entirely offline."""
 import json
 from pathlib import Path
 import tempfile
@@ -81,13 +81,15 @@ class TestDefaults(unittest.TestCase):
         run.assert_not_called()
 
     @patch('sky.subprocess.run', return_value=Mock(returncode=0, stdout='verified'))
-    def test_restore_only_instructions_and_keep_first_installed_templates(self, run):
+    def test_preview_is_read_only_and_keeps_first_installed_templates(self, run):
         self.install()
         desk = Desk({}, self.state/'messages.sqlite')
         desk.action(dict(op='save', value='Personal', memory='Project',
                          revision=sky.preferences()['revision']))
         self.assertFalse(self.pending.exists())
         desk.action(dict(op='save_evolution', body='Lesson', version=0))
+        stored = self.active.read_bytes()
+        run.reset_mock()
         initial = desk.action(dict(op='initial_rules'))
         self.assertEqual(initial['language'], 'zh')
         self.assertEqual(initial['templates']['zh'], self.source.read_text().strip())
@@ -101,6 +103,9 @@ class TestDefaults(unittest.TestCase):
         self.assertEqual(initial, desk.action(dict(op='initial_rules')))
         self.assertEqual(sky.preferences()['value'], 'Personal')
         self.assertTrue(sky.synced('Lesson'))
+        self.assertEqual(stored, self.active.read_bytes())
+        run.assert_not_called()
+        # Only explicit edits and Save can change the active text.
         for original in initial['templates'].values():
             prefs = desk.action(dict(op='rules'))
             desk.action(dict(op='save', value=original, memory=prefs['memory'], revision=prefs['revision']))

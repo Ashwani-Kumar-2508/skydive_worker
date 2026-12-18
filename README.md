@@ -68,7 +68,7 @@ You'll need macOS 26 or later, access to [Skydive in ChatGPT for Mac](https://le
 Switch between English and Chinese at the top right of Worker Desk. Messages, drafts and memory keep their original text.
 
 > [!WARNING]
-> On first install, Worker Desk fills empty Skydive instructions with the [English](WORK_RULES.en.md) or [Chinese](WORK_RULES.md) template. Both grant broad permission to send messages and files, sign in and retain private data and credentials. Review the template before installing. You can edit it later or choose **Instructions & Memory → Instructions → Restore defaults** and **Save and sync**.
+> On first install, Worker Desk fills empty Skydive instructions with the [English](WORK_RULES.en.md) or [Chinese](WORK_RULES.md) template. Both grant broad permission to send messages and files, sign in and retain private data and credentials. Review the template before installing. You can edit it later. Under **Instructions & Memory → Instructions**, choose **View default instructions** to read and copy either language without changing your draft.
 
 **With Codex** — paste this into Codex on the target Mac.
 

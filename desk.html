@@ -171,9 +171,11 @@ dialog::backdrop{background:#18293245}
 #accounts{margin-bottom:12px}
 #passwords{color:var(--accent);padding:0 5px;min-height:24px}
 #preferences .foot{flex-wrap:wrap}
-#restoreTools{gap:4px}
-#restoreTools button{color:var(--accent);font-size:13px}
-#restoreLanguage{font:inherit;font-size:13px;color:var(--ink);border:1px solid var(--line);border-radius:6px;background:var(--paper);padding:5px}
+#viewDefaults{color:var(--accent);font-size:13px}
+#defaultsDialog{width:min(680px,82vw)}
+#defaultText{height:clamp(170px,48vh,470px);margin:14px 0;border:1px solid var(--line);border-radius:9px;background:var(--paper);padding:14px;user-select:text;-webkit-user-select:text}
+#defaultText:focus{border-color:var(--accent)}
+#copyStatus{color:var(--accent)}
 #err{min-width:100px;font-size:13px}
 #preview{max-width:100%;max-height:68vh;object-fit:contain;display:block;margin:12px auto}
 #alert{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);border-radius:9px;background:#283c48;color:white;padding:12px 18px;max-width:75%;box-shadow:0 3px 12px #14334224}
@@ -273,13 +275,19 @@ dialog::backdrop{background:#18293245}
 <textarea id="evolution" class="editor" aria-label="自进化记忆" spellcheck="false" placeholder="记录值得复用的经验，写明适用场景、遇到的问题、有效做法和验证方法。&#10;&#10;更新已有条目时，保留其他有效经验。" hidden></textarea>
 <div class="row" id="accounts" hidden><span class="mini">账号密码请保存在系统中，知识库里只写账号别名。</span><button id="passwords" class="push">打开「密码」</button></div>
 <div class="row foot">
-<div id="restoreTools" class="row">
-<select id="restoreLanguage" aria-label="初始指令语言"><option value="zh">中文</option><option value="en">English</option></select>
-<button id="restoreRules">恢复初始化</button>
-<button id="undoRestore" hidden>撤销</button>
-</div>
+<button id="viewDefaults">查看初始工作指令</button>
 <span id="err" role="status"></span><small id="usage"></small>
 <button id="save" class="primary">保存并同步</button></div></dialog>
+<dialog id="defaultsDialog" aria-labelledby="defaultsTitle">
+<div class="row"><h2 id="defaultsTitle">初始工作指令</h2>
+<div class="tabs push" role="group" aria-label="初始指令语言">
+<button id="defaultZh" aria-controls="defaultText">中文</button>
+<button id="defaultEn" aria-controls="defaultText">English</button>
+</div><button id="closeDefaults">关闭</button></div>
+<textarea id="defaultText" aria-label="初始工作指令" readonly spellcheck="false"></textarea>
+<div class="row"><span class="sub" id="copyStatus" role="status"></span>
+<button id="copyDefault" class="primary push">复制</button></div>
+</dialog>
 <dialog id="viewer"><div class="row"><h2 class="cut" id="filename"></h2><button id="close" class="push">关闭</button></div><img id="preview" alt="图片预览"><button id="download" class="primary">另存为</button></dialog>
 <div id="alert" role="alert" hidden></div>
 <script>
@@ -1144,7 +1152,7 @@ $('addTask').onclick=()=>{
  field.focus();field.scrollIntoView({block:'nearest'})
 }
 showJournal(false)
-let preferences, syncing=false, activeEditor='rules', defaults, beforeRestore
+let preferences, syncing=false, activeEditor='rules', defaults
 const editors={rules:'ruleTab',memory:'memoryTab',evolution:'evolutionTab'}
 function editSection(name){
  activeEditor=name
@@ -1153,7 +1161,7 @@ function editSection(name){
   $(field).hidden=field!==name
  }
  $('accounts').hidden=name!=='memory'
- $('restoreTools').hidden=name!=='rules'
+ $('viewDefaults').hidden=name!=='rules'
  const automatic=!preferences.migrating&&name==='evolution'
  $('editorHint').textContent=automatic
   ?uiText('保存后与工作指令、知识库一起同步到 Skydive。精简后仍放不下的经验，可注明适用场景并引用本机 Markdown 文件。')
@@ -1186,10 +1194,6 @@ $('passwords').onclick=async()=>{
 }
 $('settings').onclick=async()=>{
  preferences=await rpc('rules')
- defaults=await rpc('initial_rules').catch(()=>null)
- $('restoreLanguage').value=defaults?.language||(english?'en':'zh')
- $('undoRestore').hidden=true
- beforeRestore=null
  $('rules').value=preferences.draft??preferences.value
  $('memory').value=preferences.memory
  $('evolution').value=preferences.evolution.body
@@ -1197,33 +1201,51 @@ $('settings').onclick=async()=>{
  editSection('rules')
  if(preferences.draft)$('err').textContent=uiText('已恢复工作指令草稿，请核对后保存并同步。')
 }
-function setRulesDraft(text){
- $('rules').value=text
- $('rules').scrollTop=0
- usage()
+function showDefault(language){
+ $('defaultZh').setAttribute('aria-pressed',String(language==='zh'))
+ $('defaultEn').setAttribute('aria-pressed',String(language==='en'))
+ $('defaultText').lang=language==='zh'?'zh-CN':'en'
+ $('defaultText').value=defaults.templates[language]
+ $('defaultText').scrollTop=0
+ $('copyStatus').textContent=uiText('只读，复制不会更改当前指令。')
 }
-$('restoreRules').onclick=()=>{
- if(!defaults){$('err').textContent=uiText('无法读取初始指令，请重新安装工作台。');return}
- beforeRestore??=$('rules').value
- setRulesDraft(defaults.templates[$('restoreLanguage').value])
- $('undoRestore').hidden=false
- if(!preferences.migrating&&!$('err').textContent)$('editorHint').textContent=uiText('已恢复初始指令草稿。知识库和自进化记忆保持不变，保存并同步后生效。')
+$('viewDefaults').onclick=async()=>{
+ const opened=preferences
+ $('viewDefaults').disabled=true
+ try{
+  const result=await rpc('initial_rules')
+  if(!opened||preferences!==opened||syncing||activeEditor!=='rules')return
+  defaults=result
+  showDefault(defaults.language)
+  $('defaultsDialog').showModal()
+ }catch(e){if(preferences===opened)$('err').textContent=e.message}
+ finally{$('viewDefaults').disabled=syncing}
 }
-$('undoRestore').onclick=()=>{
- setRulesDraft(beforeRestore)
- beforeRestore=null
- $('undoRestore').hidden=true
- editSection('rules')
+$('defaultZh').onclick=()=>showDefault('zh')
+$('defaultEn').onclick=()=>showDefault('en')
+$('copyDefault').onclick=async()=>{
+ const text=$('defaultText').value
+ $('copyDefault').disabled=true
+ try{
+  await rpc('copy',{text})
+  if($('defaultText').value===text)$('copyStatus').textContent=uiText('已复制')
+ }catch(e){$('copyStatus').textContent=e.message}
+ finally{$('copyDefault').disabled=false}
+}
+$('closeDefaults').onclick=()=>$('defaultsDialog').close()
+$('defaultsDialog').onclose=()=>{
+ defaults=null
+ $('defaultText').value=''
 }
 $('preferences').oncancel=e=>{if(syncing)e.preventDefault()}
 $('preferences').onclose=()=>{
  for(const name of Object.keys(editors))$(name).value=''
- preferences=defaults=beforeRestore=null
+ preferences=null
 }
 $('cancel').onclick=()=>$('preferences').close()
 function freezePreferences(busy){
  syncing=busy
- for(const id of [...Object.keys(editors),...Object.values(editors),'save','cancel','passwords','restoreLanguage','restoreRules','undoRestore'])$(id).disabled=busy
+ for(const id of [...Object.keys(editors),...Object.values(editors),'save','cancel','passwords','viewDefaults'])$(id).disabled=busy
 }
 $('save').onclick=async()=>{
  if(syncing)return

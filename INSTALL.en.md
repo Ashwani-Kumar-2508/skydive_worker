@@ -105,7 +105,7 @@ Use the **English** or **中文** button at the top right of Worker Desk to swit
 1. In **System Settings → Privacy & Security → Accessibility**, enable **FeishuSkydive**. If missing, click **+** and use ⌘⇧G to add `~/Applications/FeishuSkydive.app`. Re-add it after a signing change if necessary.
 2. Keep ChatGPT open with the Skydive text input expanded and empty. On first install, Worker Desk automatically fills empty Skydive custom instructions in the selected language and verifies the saved text. Wait for the ready status. If Settings stays open, choose **Back to app**.
 3. Automatic setup leaves different existing instructions and open drafts alone. If manual sync is needed, copy anything you want to keep into **Worker Desk → Instructions & Memory** and review all three sections. **Save and sync** replaces native Skydive instructions, including unsaved edits. Anyone using the unlocked desktop can do this.
-4. Edit **Instructions** at any time. To recover the original template, choose Chinese or English and click **Restore defaults**. You can undo or edit the draft before clicking **Save and sync**. Restoring leaves the knowledge base and Self-Evolving Memory intact.
+4. Edit **Instructions** at any time. Choose **View default instructions**, select Chinese or English and click **Copy**. The viewer is read-only. Paste any text you want into the editor, then choose **Save and sync** to apply your edits.
 
 ## 6. Verify a real reply
 
