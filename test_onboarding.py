@@ -118,3 +118,43 @@ class TestSetup(unittest.TestCase):
                 self.assertEqual(out.getvalue(),'')
             self.assertEqual(json.loads(ob.fs.CONFIG.read_text())['owner'],'ou_owner')
             self.assertEqual(ob.fs.CONFIG.stat().st_mode & 0o777,0o600)
+
+
+class TestBootstrap(unittest.TestCase):
+    def test_prompt_parity(self):
+        base = Path(__file__).parent
+        commands = set()
+        for name in ('README.md', 'README.zh-CN.md', 'INSTALL.md', 'INSTALL.en.md'):
+            doc = (base/name).read_text()
+            cmd, = [line for line in doc.splitlines() if line.startswith('d=$(mktemp -d)')]
+            self.assertIn('/octer-ai/skydive_worker/main/setup.sh', cmd)
+            commands.add(cmd)
+        self.assertEqual(len(commands), 1)
+
+    def test_reopen_without_network_or_restart(self):
+        import os
+        import shutil
+        if not Path('/usr/bin/python3').is_file():
+            self.skipTest('System Python is required by the bootstrap')
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            base = home/'Library/Application Support/FeishuSkydive'
+            base.mkdir(parents=True)
+            (base/'数字员工工作台').touch(mode=0o700)
+            (base/'setup-cli').touch()
+            (base/'status.json').write_text(json.dumps(dict(
+                window=True,setup='choice',updated=int(ob.time.time()),skydive='accessibility')))
+            script = home/'setup.sh'
+            shutil.copyfile(Path(__file__).with_name('setup.sh'),script)
+            for command, code in {'uname':'echo Darwin','sw_vers':'echo 27.1','id':'echo 502',
+                                  'xcode-select':'exit 0','xcrun':'exit 0',
+                                  'git':'exit 99','curl':'exit 99','launchctl':'exit 99',
+                                  'sleep':'rm -f "$HOME/Library/Application Support/FeishuSkydive/show-setup"'}.items():
+                stub = home/command
+                stub.write_text('#!/bin/bash\n'+code+'\n')
+                stub.chmod(0o700)
+            result = subprocess.run(['/bin/bash',str(script)],text=True,capture_output=True,timeout=10,
+                                    env=dict(os.environ, HOME=tmp, PATH=tmp+':/bin:/usr/bin'))
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertIn('INSTALLED_WAITING_FOR_FEISHU choice',result.stdout)
+            self.assertFalse((home/'Developer').exists())

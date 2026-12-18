@@ -23,6 +23,30 @@ if ! tools_ready; then
   for i in {1..240}; do sleep 5; tools_ready && break; done
   tools_ready || fail "开发工具尚未就绪，请完成安装后重试。"
 fi
+# An unbound GUI consumes this request on its next heartbeat. Reopen it
+# without downloading another checkout or disturbing an in-progress scan.
+if [ -z "${1:-}" ] && [ -f "$state/setup-cli" ] && [ ! -f "$state/config.json" ] &&
+   [ -x "$state/数字员工工作台" ] && [ -f "$state/status.json" ]; then
+  touch "$state/show-setup"
+  for i in {1..8}; do
+    sleep 1
+    [ -e "$state/show-setup" ] && continue
+    if /usr/bin/python3 - "$state/status.json" <<'PYTHON'
+import json, sys, time
+with open(sys.argv[1]) as f:
+    status = json.load(f)
+if not (status.get('window') and status.get('setup') and 0 <= time.time()-status['updated'] <= 15):
+    sys.exit(1)
+print("INSTALLED_WAITING_FOR_FEISHU", status["setup"], "· 已重新打开工作台，请完成绑定。")
+if status.get('skydive') == 'accessibility':
+    print("请在 Mac 的辅助功能中允许 FeishuSkydive。")
+PYTHON
+    then
+      exit 0
+    fi
+    break
+  done
+fi
 if [ ! -f "$root/install.sh" ] || [ ! -f "$root/onboarding.py" ] || [ ! -f "$root/Bridge.swift" ]; then
   # Never pull into, clean or overwrite a user's old checkout or extracted ZIP.
   mkdir -p "$HOME/Developer"
