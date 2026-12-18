@@ -23,6 +23,7 @@ xcode-select -p
 ```
 
 - 按 [OpenAI 的 Skydive 使用条件](https://learn.chatgpt.com/docs/features/skydive)，需要 macOS 26 或更新版本及具备 Skydive 权限的账号。在「应用程序」中安装或更新 [ChatGPT 桌面端](https://chatgpt.com/download/)，确认路径为 `/Applications/ChatGPT.app`。
+- **先确认能打开 Skydive。** 打开 Mac 版 ChatGPT，在侧边栏底部的个人资料旁点 **Skydive**。如果没有这个按钮，先检查当前账号和工作区，再从应用菜单选择 **Check for Updates**（检查更新），完全退出并重新打开 ChatGPT。仍找不到时，请按[官方使用条件](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac)核对套餐、席位和地区。确认能打开 Skydive 再继续。
 - 如果 `xcode-select -p` 失败，运行 `xcode-select --install`，由用户在弹窗完成安装。安装结束后再继续，不能只看命令退出码。
 
 ```bash
@@ -32,7 +33,7 @@ xcrun swiftc --version
 open -a ChatGPT
 ```
 
-请用户在 ChatGPT 中打开 **Skydive**，按提示授予屏幕录制和电脑控制权限。展开顶部的文字输入框，保持空白。若已有草稿，请用户先自行处理。文字模式无需麦克风。找不到入口时，先按[官方设置指南](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac)确认版本、账号和地区，工作台无法替账号开通 Skydive。
+请用户在 ChatGPT 中打开 **Skydive**，按提示授予屏幕录制和电脑控制权限。展开顶部的文字输入框，保持空白。若已有草稿，请用户先自行处理。文字模式无需麦克风。
 
 ## 2. 取源码并检查已有安装
 
@@ -40,7 +41,7 @@ open -a ChatGPT
 
 ```bash
 mkdir -p "$HOME/Developer"
-git clone https://github.com/octer-ai/skydive_worker.git "$HOME/Developer/skydive_worker"
+git clone --single-branch https://github.com/octer-ai/skydive_worker.git "$HOME/Developer/skydive_worker"
 cd "$HOME/Developer/skydive_worker"
 ```
 
@@ -111,7 +112,7 @@ lark-cli auth status
 bash install.sh --check && bash install.sh
 ```
 
-**选择语言**　全新安装跟随 Mac 的首选语言，中文系统使用中文，其他系统使用英文。需要指定中文时，第二条命令用 `SKYDIVE_WORKER_LANG=zh bash install.sh`，英文用 `SKYDIVE_WORKER_LANG=en bash install.sh`。首次安装会选择对应的工作指令模板。旧版升级保留原有工作指令和语言，未设置过语言的旧版仍使用中文。
+**选择语言**　全新安装跟随 Mac 的首选语言，中文系统使用中文，其他系统使用英文。需要指定中文时，第二条命令用 `SKYDIVE_WORKER_LANG=zh bash install.sh`，英文用 `SKYDIVE_WORKER_LANG=en bash install.sh`。首次安装会选择对应的工作指令模板。升级会保留已有工作指令。显式指定语言会覆盖已保存的界面语言。升级时请省略语言参数以保留原有选择，未设置过语言的旧版仍使用中文。
 
 安装后点工作台右上角 **English** 或 **中文** 即可切换并记住选择，无需重启。切换只改变界面。飞书消息、待办、草稿、工作指令、知识库和记忆会保留原文。
 
