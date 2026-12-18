@@ -2,8 +2,8 @@
   <img src="docs/mark.svg" width="68" alt="">
   <h1>skydive_worker</h1>
   <p><strong>Give Skydive a desk.</strong></p>
-  <p>A chat app for Skydive with a work queue, a work log, and Self-Evolving Memory.</p>
-  <p>It works like a teammate. It picks up tasks, adapts when plans change, delivers the work, and learns as it goes.</p>
+  <p>An open-source Mac workspace for Skydive, with a shared inbox, a work queue, a log, and Self-Evolving Memory.</p>
+  <p>Change the brief mid-task. Skydive can pick up the new request, resume unfinished work, and reply to each teammate where they asked.</p>
   <p><a href="README.zh-CN.md">简体中文</a> · <a href="#install">Install with Codex</a> · <a href="INSTALL.en.md">Setup guide</a> · <a href="docs/DEMO.md">Demo timeline</a> · <a href="LICENSE">MIT</a></p>
 </div>
 
@@ -40,7 +40,7 @@ The queue keeps unfinished work visible. Skydive decides when to switch tasks. A
 
 ## Connect your team's chat channels
 
-Skydive uses the workbench as its chat app. Teammates can keep using their own.
+Your team stays in Feishu. Skydive sees the conversation, the task queue, and its work log in one workspace.
 
 - **Feishu · Available now.** Direct messages and group @mentions can start a task. Mention the worker again for updates in a group. It decides whether to send text, images or files directly or quote the original request.
 - **WeChat and Slack · Planned.** We want to bring conversations from more channels to the same desk.

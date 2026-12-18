@@ -16,7 +16,11 @@ uname -m
 xcode-select -p
 ```
 
-You need macOS 26 or later and access to [Skydive](https://learn.chatgpt.com/docs/features/skydive) in [ChatGPT for Mac](https://chatgpt.com/download/). Install ChatGPT in /Applications. If developer tools are missing, run `xcode-select --install`, wait for the installer to finish and rerun the checks.
+You need macOS 26 or later and access to [Skydive](https://learn.chatgpt.com/docs/features/skydive) in [ChatGPT for Mac](https://chatgpt.com/download/). Install ChatGPT in /Applications.
+
+**Check access before installing tools.** Open ChatGPT on the Mac and look for **Skydive** next to your profile at the bottom of the sidebar. If the button is missing, check the active account and workspace, choose **Check for Updates** from the app menu, then quit and reopen ChatGPT. If it is still missing, check [plan, seat and region availability](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac). Continue once you can open Skydive on this Mac.
+
+If developer tools are missing, run `xcode-select --install`, wait for the installer to finish and rerun the checks.
 
 ```bash
 git --version
@@ -25,7 +29,7 @@ xcrun swiftc --version
 open -a ChatGPT
 ```
 
-Open Skydive, allow the requested screen recording and computer control permissions, and expand its text input. Leave it empty. The owner should handle any existing draft. If Skydive is missing, check [account and app availability](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac) before continuing.
+Open Skydive, allow the requested screen recording and computer control permissions, and expand its text input. Leave it empty. The owner should handle any existing draft.
 
 ## 2. Check out the source
 
@@ -33,7 +37,7 @@ Reuse an existing checkout after checking its remote and working tree. Preserve 
 
 ```bash
 mkdir -p "$HOME/Developer"
-git clone https://github.com/octer-ai/skydive_worker.git "$HOME/Developer/skydive_worker"
+git clone --single-branch https://github.com/octer-ai/skydive_worker.git "$HOME/Developer/skydive_worker"
 cd "$HOME/Developer/skydive_worker"
 ```
 
@@ -86,13 +90,13 @@ Under Events & Callbacks, select a long connection and subscribe to `im.message.
 ## 4. Check and install
 
 ```bash
-SKYDIVE_WORKER_LANG=en bash install.sh --check && SKYDIVE_WORKER_LANG=en bash install.sh
+bash install.sh --check && bash install.sh
 bash service.sh status
 ```
 
 The preflight checks the app binding, bot, scopes and published event. It lists missing app scopes together. For full functionality, import the same file and repeat the check once approved. A successful private chat test alone does not check group access. Installation compiles and signs the app and starts a per-user login service. Never leave a second event consumer running.
 
-Use the **English** or **中文** button at the top right of Worker Desk to switch instantly. Your choice persists across launches. A fresh install uses the matching instructions template. For Chinese use `zh` instead of `en`. Without an override a new installation uses Chinese on a Chinese Mac and English otherwise. Upgrades preserve the selected language. Older installations default to Chinese. Switching the UI does not translate existing instructions, knowledge, chats or memory. The CLI, some diagnostics and the internal Skydive alert use Chinese. The English template explains that alert.
+Use the **English** or **中文** button at the top right of Worker Desk to switch instantly. Your choice persists across launches. A fresh install uses Chinese on a Chinese Mac and English otherwise, with a matching instructions template. To start in English on a Chinese Mac, run `bash install.sh --check && SKYDIVE_WORKER_LANG=en bash install.sh` instead of the first line above. Use `zh` to force Chinese. An explicit language overrides a saved preference, so omit it for upgrades. Upgrades keep the selected language, or default to Chinese for older versions with no saved preference. Switching the UI does not translate existing instructions, knowledge, chats or memory. The CLI, some diagnostics and the internal Skydive alert use Chinese. The English template explains that alert.
 
 ## 5. Authorize and sync
 

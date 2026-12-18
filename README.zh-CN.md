@@ -2,8 +2,8 @@
   <img src="docs/mark.svg" width="68" alt="">
   <h1>skydive_worker</h1>
   <p><strong>给 Skydive 一张办公桌</strong></p>
-  <p>为 Skydive 配一款聊天软件、一份工作队列和日志，让它在工作中持续自进化。</p>
-  <p>像同事一样接活，跟进变更，交付结果，再把这次学到的用在下一次。</p>
+  <p>为 Skydive 打造的开源办公软件，把同事的消息、工作队列、工作日志和自进化记忆放在同一张办公桌上。</p>
+  <p>同事随时能追加任务、修改要求。Skydive 可以接下新活，回头继续没做完的事，再把结果交回各自的会话。</p>
   <p><a href="README.md">English</a> · <a href="#安装">交给 Codex 安装</a> · <a href="INSTALL.md">独立安装指南</a> · <a href="docs/USAGE.md">使用手册</a> · <a href="#路线图">路线图</a> · <a href="LICENSE">MIT</a></p>
 </div>
 
@@ -40,7 +40,7 @@ https://github.com/user-attachments/assets/1747b48d-72d7-4c16-9e68-9cac5db12da8
 
 ## 把团队的聊天渠道接进来
 
-工作台是 Skydive 的聊天软件。团队成员可以继续在原来的聊天工具里发消息、收结果。
+同事照常在飞书里派活、收结果。Skydive 在工作台里就能对照聊天记录、工作队列和日志，跟进最新要求。
 
 - **飞书 · 已支持**　私聊或群内 @ 派活。群里有新要求时，再 @ 一次。Skydive 可自行判断直接发送还是引用回复，支持文字、图片和文件。
 - **微信、Slack · 计划接入**　目标是把更多渠道的对话接到同一张办公桌上。
@@ -76,7 +76,7 @@ https://github.com/user-attachments/assets/1747b48d-72d7-4c16-9e68-9cac5db12da8
 已有可用的 Skydive 和配置好的飞书机器人？可以直接在终端运行。
 
 ```bash
-git clone https://github.com/octer-ai/skydive_worker.git
+git clone --single-branch https://github.com/octer-ai/skydive_worker.git
 cd skydive_worker
 bash install.sh --check && bash install.sh
 ```
