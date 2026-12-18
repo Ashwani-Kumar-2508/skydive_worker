@@ -89,6 +89,8 @@ Under Events & Callbacks, select a long connection and subscribe to `im.message.
 
 ## 4. Check and install
 
+**Review the [English](WORK_RULES.en.md) or [Chinese](WORK_RULES.md) instructions before installing.** Both grant broad permission to send messages and files, sign in and retain private data and credentials. Instructions and memory sync to Skydive and are shared across chats. To limit this scope, edit the relevant template before first installation. Keep credentials in macOS Passwords.
+
 ```bash
 bash install.sh --check && bash install.sh
 bash service.sh status
@@ -101,9 +103,9 @@ Use the **English** or **中文** button at the top right of Worker Desk to swit
 ## 5. Authorize and sync
 
 1. In **System Settings → Privacy & Security → Accessibility**, enable **FeishuSkydive**. If missing, click **+** and use ⌘⇧G to add `~/Applications/FeishuSkydive.app`. Re-add it after a signing change if necessary.
-2. Keep ChatGPT open. Copy anything you want to keep from the native Skydive editor into the workbench first.
-3. In **Worker Desk → Instructions & Memory**, review all three sections. **Save and sync** replaces Skydive custom instructions in ChatGPT, including any unsaved text in that editor. Anyone with access to the unlocked desktop can do this without a Mac password.
-4. Wait for Worker Desk to verify the saved text. If it cannot confirm that Settings closed, click **Back to app** in ChatGPT.
+2. Keep ChatGPT open with the Skydive text input expanded and empty. On first install, Worker Desk automatically fills empty Skydive custom instructions in the selected language and verifies the saved text. Wait for the ready status. If Settings stays open, choose **Back to app**.
+3. Automatic setup leaves different existing instructions and open drafts alone. If manual sync is needed, copy anything you want to keep into **Worker Desk → Instructions & Memory** and review all three sections. **Save and sync** replaces native Skydive instructions, including unsaved edits. Anyone using the unlocked desktop can do this.
+4. Edit **Instructions** at any time. To recover the original template, choose Chinese or English and click **Restore defaults**. You can undo or edit the draft before clicking **Save and sync**. Restoring leaves the knowledge base and Self-Evolving Memory intact.
 
 ## 6. Verify a real reply
 
@@ -111,15 +113,15 @@ Use the **English** or **中文** button at the top right of Worker Desk to swit
 /usr/bin/python3 scripts/verify.py --wait-reply
 ```
 
-Allow 20 seconds for readiness. Keep the process running and immediately show the owner the generated line containing a unique test ID and the question. The owner has three minutes to send the entire line by private Feishu chat to the named bot. Do not send as the bot. Check the exact reply **42** under that message in Feishu and wait for the verifier to succeed. Report the checkout, bot name, service state, sync status and verification result. Report an unverified installation honestly.
+Allow 60 seconds for readiness. Keep the process running and immediately show the owner the generated line containing a unique test ID and the question. The owner has three minutes to send the entire line by private Feishu chat to the named bot. Do not send as the bot. Check the exact reply **42** under that message in Feishu and wait for the verifier to succeed. Report the checkout, bot name, service state, sync status and verification result. Report an unverified installation honestly.
 
 ### Schedule work
 
 Once a chat appears, open **Schedule → Add schedule**. Enter a title and prompt, then select a group or direct chat for the result. Use the Mac’s local time. Choose one run or a daily, weekly or monthly schedule with a start and an inclusive end. Select the weekday separately for weekly tasks. Click a title to edit or delete it. No additional service or permissions are needed.
 
-Keep the Mac and Worker Desk running. At the scheduled time, Skydive receives the prompt and a reference number. It should reply on the matching local entry in the chosen chat. Blocked tasks can remain pending. Upgrades preserve your instructions. The [English template](WORK_RULES.en.md) includes a paragraph on managing schedules.
+Keep the Mac and Worker Desk running. At the scheduled time, Skydive receives the prompt and a reference number. It should reply on the matching local entry in the chosen chat. Blocked tasks can remain pending. Upgrades preserve your instructions.
 
-**Weekly review** runs on Mondays at 4 a.m. local time. It keeps the summary and daily details in **Work log → Archived** on this Mac. ToDo items with no update for more than 72 hours are flagged. Skydive is instructed to ask the requester in the original conversation whether the work is still needed, even when there is nothing to archive. It should leave unanswered items open and avoid repeated reminders. Select **Reply** before adding a to-do to link the original message. Edit or delete the built-in schedule under **Schedule**.
+**Weekly review** runs on Mondays at 4 a.m. local time. It keeps the summary and daily details in **Work log → Archived** on this Mac. ToDo items with no update for more than 72 hours are flagged. Skydive is instructed to ask the requester in the original conversation whether the work is still needed, even when there is nothing to archive. It should leave unanswered items open and avoid repeated reminders. Select **Reply without quote** or **Quote & reply** before adding a to-do to link the original message. Edit or delete the built-in schedule under **Schedule**.
 
 ### Recovery
 
