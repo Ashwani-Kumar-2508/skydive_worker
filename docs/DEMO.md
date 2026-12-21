@@ -1,5 +1,11 @@
 # skydive_worker · Two chats, one Mac
 
+**Full recording · 完整实录**
+
+https://github.com/user-attachments/assets/1747b48d-72d7-4c16-9e68-9cac5db12da8
+
+[30-second overview](../README.md) · [30 秒中文短片](../README.zh-CN.md)
+
 [Watch the full recording](https://raw.githubusercontent.com/octer-ai/skydive_worker/demo/late-set-2k.mp4) · 02:47 · 2K (2560 × 1440) · English · No audio
 
 | Time | What happens |

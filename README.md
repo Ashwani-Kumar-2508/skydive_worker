@@ -7,23 +7,21 @@
   <p><a href="README.zh-CN.md">简体中文</a> · <a href="#install">Install with Codex</a> · <a href="INSTALL.en.md">Setup guide</a> · <a href="docs/DEMO.md">Demo timeline</a> · <a href="LICENSE">MIT</a></p>
 </div>
 
-## Two chats, one Mac, and a change of plan
+## How does one AI teammate keep up with everyone?
 
-Mia asks for a video edit. Ben needs a lunch quote. Then Mia changes the date. Can the worker finish both jobs without sending the wrong file?
+Watch the two task indicators. When one teammate changes the brief, the other task stays on the list. Skydive can pick it back up and send each result to the right conversation.
 
-https://github.com/user-attachments/assets/1747b48d-72d7-4c16-9e68-9cac5db12da8
+https://github.com/user-attachments/assets/5314b9ef-d518-4e60-af66-95fcf91351d9
 
-**[Download the full-quality recording · 2K · 2:47 · 39.5 MB](https://raw.githubusercontent.com/octer-ai/skydive_worker/demo/late-set-2k.mp4)** · [Bilingual timeline](docs/DEMO.md) · [Workbench screenshot](docs/workbench.en.png)
+**30 seconds · English narration and captions** · [Full Mac recording · 2:47](docs/DEMO.md) · [Download the original in 2K](https://raw.githubusercontent.com/octer-ai/skydive_worker/demo/late-set-2k.mp4) · [Workbench screenshot](docs/workbench.en.png)
 
-| Time | What happens on the Mac |
+| In the short | What to look for |
 | --- | --- |
-| 00:38 | Ben asks for a lunch comparison after the edit. Skydive acknowledges him, adds a second to-do and returns to the edit. |
-| 00:55 | Mia moves the event to September 19. Skydive replaces the old end card, plays the cut through and checks the date. |
-| 01:47 | The digital employee learns from the edit and updates its own Self-Evolving Memory. |
-| 02:08 | Mia gets one MP4 attached to her revised request. The old version never goes out. |
-| 02:30 | After checking both quotes in Calculator, Skydive tells Ben which option saves $39.20 and leaves $30 in the budget. |
+| 00:03 | **Plan from chat.** Requests arrive through Feishu. Skydive keeps a separate to-do for each task and records progress. |
+| 00:09 | **Change course without losing track.** One task changes while the other stays queued. Each teammate gets a reply in the original chat. |
+| 00:19 | **Learn from the work.** Skydive writes a reusable check into Self-Evolving Memory so it can apply the lesson next time. |
 
-<sub>One continuous Mac recording. Two simulated chats and guided desktop tasks. Skydive performed the work in iMovie and Calculator. Replies and memory stayed in the demo environment. Local file details are masked.</sub>
+<sub>Edited highlights from a guided Mac demo with simulated Feishu chats. The task indicators are annotations. Skydive switches between tasks on one desktop. The full recording shows the original sequence at normal speed.</sub>
 
 ## How a teammate picks up where they left off
 
@@ -51,7 +49,7 @@ You maintain the instructions and knowledge base. Skydive maintains its own memo
 
 **Self-Evolving Memory · Available today**
 
-At 01:47, Peter saves a lesson from Mia’s last-minute change. The date changes from project to project, but the same checklist applies. Check the end card against the latest brief, replay the cuts and verify which file you’re sending. The workbench syncs that lesson to Skydive alongside your instructions.
+At [01:47 in the full recording](docs/DEMO.md), Peter turns a last-minute change into a reusable video review checklist. The date changes from project to project, but the same checklist applies. Check the end card against the latest brief, replay the cuts and verify which file you’re sending. The workbench syncs that lesson to Skydive alongside your instructions.
 
 **Recursive self-improvement · Planned via Octer’s cloud RSIaaS**
 
