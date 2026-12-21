@@ -18,7 +18,7 @@
 
 https://github.com/user-attachments/assets/99911fd9-806b-4920-b8e8-e39759c4a5da
 
-**30 秒 · 中文旁白和字幕** · [B 站播放](https://www.bilibili.com/video/BV1EgUZzaEwo/) · [完整实录与时间线 · 2 分 47 秒](docs/DEMO.md) · [下载 2K 原片](https://raw.githubusercontent.com/octer-ai/skydive_worker/demo/late-set-2k.mp4) · [工作台截图](docs/workbench.png)
+**30 秒 · 中文旁白和字幕** · [下载短片 MP4](https://raw.githubusercontent.com/octer-ai/skydive_worker/demo/Skydive-Worker-Mac-30s-zh.mp4) · [B 站播放](https://www.bilibili.com/video/BV1EgUZzaEwo/) · [完整实录与时间线 · 2 分 47 秒](docs/DEMO.md) · [下载 2K 原片](https://raw.githubusercontent.com/octer-ai/skydive_worker/demo/late-set-2k.mp4) · [工作台截图](docs/workbench.png)
 
 | 短片时间 | 看点 |
 | --- | --- |

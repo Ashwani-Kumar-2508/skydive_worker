@@ -18,7 +18,7 @@ On the same Mac, Worker keeps track of incoming requests while Skydive operates 
 
 https://github.com/user-attachments/assets/f85aa2fb-842d-4a0d-b394-9bc87edc9077
 
-**30 seconds · English narration and captions** · [Full Mac recording · 2:47](docs/DEMO.md) · [Download the original in 2K](https://raw.githubusercontent.com/octer-ai/skydive_worker/demo/late-set-2k.mp4) · [Workbench screenshot](docs/workbench.en.png)
+**30 seconds · English narration and captions** · [Download MP4](https://raw.githubusercontent.com/octer-ai/skydive_worker/demo/Skydive-Worker-Mac-30s-en.mp4) · [Full Mac recording · 2:47](docs/DEMO.md) · [Download the original in 2K](https://raw.githubusercontent.com/octer-ai/skydive_worker/demo/late-set-2k.mp4) · [Workbench screenshot](docs/workbench.en.png)
 
 | In the short | What to look for |
 | --- | --- |
