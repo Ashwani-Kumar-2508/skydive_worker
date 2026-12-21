@@ -84,6 +84,12 @@ Setup checks Command Line Tools, ChatGPT and the Feishu CLI. Sign in, open Skydi
 > [!IMPORTANT]
 > A fresh install accepts tasks from the app owner only. Use a separate macOS account with access limited to the apps and data needed for the job. Everyone you authorize shares the same desktop, journal and Skydive session. Group requests need an explicit @mention each time.
 
+## Optional companion · Skydive Approve for Me
+
+If you assign a task in Feishu and step away from your Mac, Skydive may pause for confirmation. Our other open-source project, [Skydive Approve for Me](https://github.com/octer-ai/skydive-approve-for-me), can click `Approve` automatically or send a preset reply when a new Skydive floating label appears. Install it separately and enable either feature or both.
+
+> **Use only where unattended approval is appropriate.** The tool does not evaluate requests. Its default reply gives Skydive blanket consent to continue.
+
 ## Memory and roadmap
 
 The work log tracks open tasks separately from completed work. Instructions and the knowledge base are owner-managed. Self-Evolving Memory holds reusable lessons. The three sections allow 3,000, 2,900 and 4,000 UTF-8 bytes respectively. The remaining 100 bytes cover headings and line breaks. Use the [English instructions template](WORK_RULES.en.md) as a starting point.

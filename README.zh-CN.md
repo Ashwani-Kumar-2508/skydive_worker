@@ -90,6 +90,12 @@ bash install.sh --check && bash install.sh
 > [!IMPORTANT]
 > 需要 macOS 26 或更高版本、具备 Skydive 权限的账号和飞书账号。首次安装默认只有应用所有者能派活。Skydive 可以操作当前 Mac 已登录的应用，建议用独立的 macOS 工作账号。[开放给指定同事或群聊](docs/USAGE.md#使用范围) 前，请确认他们可以使用哪些数据和应用。
 
+## 可选搭配 · Skydive Approve for Me
+
+你在飞书里派了活，离开 Mac 后，Skydive 可能会停下来等你确认。我们的另一个开源项目 [Skydive Approve for Me](https://github.com/octer-ai/skydive-approve-for-me) 可以自动点击 `Approve`，也可以在 Skydive 弹出新悬浮标签时发送预设回复。工具需单独安装，两项功能可分别开启。[查看中文安装指南](https://github.com/octer-ai/skydive-approve-for-me/blob/main/docs/README.zh-CN.md)
+
+> **仅在适合无人值守审批的环境中使用。** 工具不会判断请求内容，默认回复会同意 Skydive 继续执行。
+
 ## 它会记住什么
 
 工作指令、知识库和自进化记忆分别可写 3,000、2,900 和 4,000 个 UTF-8 字节，标题和换行另预留 100 字节。
