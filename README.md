@@ -7,11 +7,16 @@
   <p><a href="README.zh-CN.md">简体中文</a> · <a href="#install">Install with Codex</a> · <a href="INSTALL.en.md">Setup guide</a> · <a href="docs/DEMO.md">Demo timeline</a> · <a href="LICENSE">MIT</a></p>
 </div>
 
+> [!TIP]
+> **Recommended companion for a dedicated Mac · [Skydive Approve for Me](https://github.com/octer-ai/skydive-approve-for-me)**<br>
+> Away from your desk? This optional Octer tool can click `Approve` or reply to Skydive’s floating prompts. Install it separately and choose either feature.<br>
+> **It does not evaluate requests.** The default reply grants blanket consent to continue. Use it only where unattended approval is appropriate.
+
 ## How does one AI teammate keep up with everyone?
 
-Watch the two task indicators. When one teammate changes the brief, the other task stays on the list. Skydive can pick it back up and send each result to the right conversation.
+On the same Mac, Worker keeps track of incoming requests while Skydive operates the apps. Watch the task list on the right as one teammate changes the brief and the other waits for a reply.
 
-https://github.com/user-attachments/assets/5314b9ef-d518-4e60-af66-95fcf91351d9
+https://github.com/user-attachments/assets/f85aa2fb-842d-4a0d-b394-9bc87edc9077
 
 **30 seconds · English narration and captions** · [Full Mac recording · 2:47](docs/DEMO.md) · [Download the original in 2K](https://raw.githubusercontent.com/octer-ai/skydive_worker/demo/late-set-2k.mp4) · [Workbench screenshot](docs/workbench.en.png)
 
@@ -81,12 +86,6 @@ Setup checks Command Line Tools, ChatGPT and the Feishu CLI. Sign in, open Skydi
 
 > [!IMPORTANT]
 > A fresh install accepts tasks from the app owner only. Use a separate macOS account with access limited to the apps and data needed for the job. Everyone you authorize shares the same desktop, journal and Skydive session. Group requests need an explicit @mention each time.
-
-## Optional companion · Skydive Approve for Me
-
-If you assign a task in Feishu and step away from your Mac, Skydive may pause for confirmation. Our other open-source project, [Skydive Approve for Me](https://github.com/octer-ai/skydive-approve-for-me), can click `Approve` automatically or send a preset reply when a new Skydive floating label appears. Install it separately and enable either feature or both.
-
-> **Use only where unattended approval is appropriate.** The tool does not evaluate requests. Its default reply gives Skydive blanket consent to continue.
 
 ## Memory and roadmap
 

@@ -7,11 +7,16 @@
   <p><a href="README.md">English</a> · <a href="#安装">交给 Codex 安装</a> · <a href="INSTALL.md">独立安装指南</a> · <a href="docs/USAGE.md">使用手册</a> · <a href="#路线图">路线图</a> · <a href="LICENSE">MIT</a></p>
 </div>
 
+> [!TIP]
+> **专用 Mac 推荐搭配 · [Skydive Approve for Me](https://github.com/octer-ai/skydive-approve-for-me)**<br>
+> 离开电脑后，Skydive 可能停下来等你确认。Octer 的这款开源工具可以自动点击 `Approve` 或回复 Skydive 的悬浮提示。需单独安装，两项功能可分别开启。[中文安装指南](https://github.com/octer-ai/skydive-approve-for-me/blob/main/docs/README.zh-CN.md)<br>
+> **工具不会判断请求内容，默认回复会同意继续执行。** 请仅在允许无人值守审批的环境中使用。
+
 ## 同事同时派活，Skydive 怎么一件不漏？
 
-看左侧两条任务的状态。一个同事临时改了要求，另一个人的待办还在。Skydive 交付新版后，能接着做完另一件事，分别回到原会话回复。
+同一台 Mac 上，左边的 Worker 接收飞书消息，Skydive 操作应用，顶部状态条显示当前工作。留意右侧两条任务的变化。即使有人临时改需求，另一项待办也还在。
 
-https://github.com/user-attachments/assets/e30c6707-752d-4930-85a4-c0aac8b90a65
+https://github.com/user-attachments/assets/99911fd9-806b-4920-b8e8-e39759c4a5da
 
 **30 秒 · 中文旁白和字幕** · [B 站播放](https://www.bilibili.com/video/BV1EgUZzaEwo/) · [完整实录与时间线 · 2 分 47 秒](docs/DEMO.md) · [下载 2K 原片](https://raw.githubusercontent.com/octer-ai/skydive_worker/demo/late-set-2k.mp4) · [工作台截图](docs/workbench.png)
 
@@ -87,12 +92,6 @@ bash install.sh --check && bash install.sh
 
 > [!IMPORTANT]
 > 需要 macOS 26 或更高版本、具备 Skydive 权限的账号和飞书账号。首次安装默认只有应用所有者能派活。Skydive 可以操作当前 Mac 已登录的应用，建议用独立的 macOS 工作账号。[开放给指定同事或群聊](docs/USAGE.md#使用范围) 前，请确认他们可以使用哪些数据和应用。
-
-## 可选搭配 · Skydive Approve for Me
-
-你在飞书里派了活，离开 Mac 后，Skydive 可能会停下来等你确认。我们的另一个开源项目 [Skydive Approve for Me](https://github.com/octer-ai/skydive-approve-for-me) 可以自动点击 `Approve`，也可以在 Skydive 弹出新悬浮标签时发送预设回复。工具需单独安装，两项功能可分别开启。[查看中文安装指南](https://github.com/octer-ai/skydive-approve-for-me/blob/main/docs/README.zh-CN.md)
-
-> **仅在适合无人值守审批的环境中使用。** 工具不会判断请求内容，默认回复会同意 Skydive 继续执行。
 
 ## 它会记住什么
 
