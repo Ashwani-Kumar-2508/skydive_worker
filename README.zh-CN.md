@@ -114,6 +114,8 @@ bash install.sh --check && bash install.sh
 
 ## 参与开发
 
+想介绍这个项目？[下载媒体素材包（ZIP，约 43 MB）](https://codeload.github.com/octer-ai/skydive_worker/zip/refs/heads/media-kit)，内含中英文横竖版短片、字幕、截图和项目简介。解压后打开「中文.html」即可离线预览。
+
 如果它帮你省下了回到电脑前处理事情的时间，欢迎点个 Star。也欢迎分享你交给它的第一件事，尤其是没做成的那件。
 
 欢迎提交 [Issue](https://github.com/octer-ai/skydive_worker/issues) 或 Pull Request。请用虚构会话复现问题，别把运行目录、聊天原文或私人截图带进仓库。提交前运行 `/usr/bin/python3 -m unittest -v`。[代码结构与运维](docs/USAGE.md#运维与开发)

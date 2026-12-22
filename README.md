@@ -98,6 +98,8 @@ The work log tracks open tasks separately from completed work. Instructions and 
 
 ## Contribute
 
+Writing about the project? [Download the media kit (ZIP, 43 MB)](https://codeload.github.com/octer-ai/skydive_worker/zip/refs/heads/media-kit) for English and Chinese clips in landscape and portrait, subtitles, screenshots and a short description. Unzip and open `index.html` to preview offline.
+
 [Report a problem](https://github.com/octer-ai/skydive_worker/issues/new) with a fictional example. Please remove private messages, logs and credentials before sharing. If the project proved useful, consider giving it a star on GitHub.
 
 Independent MIT-licensed project. Unaffiliated with OpenAI or Feishu.
