@@ -28,6 +28,8 @@ https://github.com/user-attachments/assets/f85aa2fb-842d-4a0d-b394-9bc87edc9077
 
 <sub>Edited highlights from a guided Mac demo with simulated Feishu chats. The task indicators are annotations. Skydive switches between tasks on one desktop. The full recording shows the original sequence at normal speed.</sub>
 
+**[Try the three-message test](docs/three-messages.md)** · Two chats start with 12 guests. One changes to 15. Does your agent change both? Copy the prompts and score it out of four.
+
 ## How a teammate picks up where they left off
 
 [Skydive](https://learn.chatgpt.com/docs/features/skydive) can operate a Mac. Its desk puts chats on the left, the conversation in the middle and unfinished work on the right.

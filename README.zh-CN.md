@@ -28,6 +28,8 @@ https://github.com/user-attachments/assets/99911fd9-806b-4920-b8e8-e39759c4a5da
 
 <sub>剪自 Mac 引导演示，飞书会话由本地模拟，任务状态为后期标注。Skydive 在一台 Mac 上切换执行多项工作。完整实录保留原始顺序和速度。</sub>
 
+**[试试三条消息挑战](docs/three-messages.md#三条消息挑战)** · 两个会话都报了 12 人，一个临时改成 15 人。你的 AI 会把两单都改了吗？复制三句话，看看能拿几分。
+
 ## 像同事一样把事情跟到底
 
 [Skydive](https://learn.chatgpt.com/docs/features/skydive) 会操作 Mac。skydive_worker 给它一张自己的办公桌。左边是会话，中间读消息、发文件，右边放着今天还没做完的事。
