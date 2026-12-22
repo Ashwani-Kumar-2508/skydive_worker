@@ -1,0 +1,42 @@
+name: First run help · 首次安装求助
+description: Find where the first real reply stalled · 排查首条真实回复卡在哪一步
+title: "[First run] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Public issue · 公开问题**
+        Describe only the step and symptoms. Leave out logs, screenshots, chat text, identifiers, credentials and verification codes.
+        只写步骤和现象。请勿上传日志、截图或聊天原文，也不要填写账号、应用标识、凭证和验收编号。
+        [Setup guide](https://github.com/octer-ai/skydive_worker/blob/main/INSTALL.en.md) · [安装指南](https://github.com/octer-ai/skydive_worker/blob/main/INSTALL.md)
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Where did you get stuck? · 卡在哪一步？
+      options:
+        - Mac prerequisites or build · Mac 环境或编译
+        - Feishu app or permissions · 飞书绑定或审批
+        - Worker launch or instruction sync · 工作台启动或指令同步
+        - Test message missing from the desk · 工作台没收到私聊
+        - Message arrived but Skydive did not start · 收到消息后没有启动任务
+        - No reply in Feishu · 飞书里没有回复
+        - Feishu reply arrived but verification failed · 收到回复但验收失败
+        - Other · 其他
+    validations:
+      required: true
+  - type: dropdown
+    id: method
+    attributes:
+      label: Setup method · 安装方式
+      options:
+        - Guided with Codex · Codex 引导
+        - Manual · 手动安装
+        - Other or unknown · 其他或不确定
+  - type: textarea
+    id: symptom
+    attributes:
+      label: What happened? · 遇到了什么现象？
+      description: A short example with fictional data is enough. · 用虚构信息简短描述即可。
+      placeholder: The test message appeared on the desk, but Skydive kept the old draft. · 工作台收到了测试消息，但 Skydive 仍保留着旧草稿。
+    validations:
+      required: true

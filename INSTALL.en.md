@@ -136,6 +136,8 @@ Use the **English** or **中文** button at the top right of Worker Desk to swit
 
 Allow 60 seconds for readiness. Keep the process running and immediately show the owner the generated line containing a unique test ID and the question. The owner has three minutes to send the entire line by private Feishu chat to the named bot. Do not send as the bot. Check the exact reply **42** under that message in Feishu and wait for the verifier to succeed. Report the checkout, bot name, service state, sync status and verification result. Report an unverified installation honestly.
 
+Stuck on your first reply? [Ask for setup help](https://github.com/octer-ai/skydive_worker/issues/new?template=first-run.yml) using only the step and a short description. Issues are public. Keep chat text, logs, screenshots, credentials and test IDs private.
+
 ### Schedule work
 
 Once a chat appears, open **Schedule → Add schedule**. Enter a title and prompt, then select a group or direct chat for the result. Use the Mac’s local time. Choose one run or a daily, weekly or monthly schedule with a start and an inclusive end. Select the weekday separately for weekly tasks. Click a title to edit or delete it. No additional service or permissions are needed.

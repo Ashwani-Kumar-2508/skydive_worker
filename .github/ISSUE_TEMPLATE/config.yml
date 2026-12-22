@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Request a chat integration · 推荐下一个消息渠道
+    url: https://github.com/octer-ai/skydive_worker/issues/1
+    about: Share one workflow in the existing discussion · 在已有讨论中说说你的工作场景
+  - name: Two-chat test · 双会话测试
+    url: https://github.com/octer-ai/skydive_worker/blob/main/docs/three-messages.md
+    about: Check whether a changed request stays in the right chat · 测试改需求后是否串单
