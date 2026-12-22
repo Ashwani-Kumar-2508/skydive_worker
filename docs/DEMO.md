@@ -2,6 +2,8 @@
 
 **Full recording · 完整实录**
 
+[What would you do at 00:38? Try three decisions](shift.md) · [换你来值班，00:38 你会怎么做？](shift.zh-CN.md)
+
 https://github.com/user-attachments/assets/1747b48d-72d7-4c16-9e68-9cac5db12da8
 
 [30-second overview](../README.md) · [30 秒中文短片](../README.zh-CN.md)

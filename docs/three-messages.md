@@ -1,6 +1,6 @@
 # Can your AI teammate handle three messages?
 
-[简体中文](#三条消息挑战) · [Watch the Mac demo](../README.md) · [Set up skydive_worker](../INSTALL.en.md)
+[简体中文](#三条消息挑战) · [Play one shift without setup](shift.md) · [Check routing offline](routing.md) · [Watch the Mac demo](../README.md) · [Set up skydive_worker](../INSTALL.en.md)
 
 Two people ask about lunch. Both start with 12 guests and a ¥500 budget. One changes the headcount. **Can the agent update the right estimate, finish the other one and keep the replies separate?**
 
@@ -55,7 +55,7 @@ Check the draft before submitting. It becomes public when you submit. One run ca
 
 ## 三条消息挑战
 
-[30 秒 Mac 演示](../README.zh-CN.md) · [安装 skydive_worker](../INSTALL.md)
+[30 秒 Mac 演示](../README.zh-CN.md) · [免安装体验一次值班](shift.zh-CN.md) · [离线验证](routing.md#离线验证会话处理) · [安装 skydive_worker](../INSTALL.md)
 
 两位同事都要订午餐，起初都是 12 人、预算 500 元，其中一位临时改了人数。**AI 能不能只改对那一单，两单都做完，结果各回各的会话？**
 
