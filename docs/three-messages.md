@@ -2,6 +2,8 @@
 
 [简体中文](#三条消息挑战) · [Play one shift without setup](shift.md) · [Check routing offline](routing.md) · [Watch the Mac demo](../README.md) · [Set up skydive_worker](../INSTALL.en.md)
 
+**Testing solo?** [Download the offline desk exercise (8 KB ZIP)](https://raw.githubusercontent.com/octer-ai/skydive_worker/demo/try-worker.zip) · [Inspect the HTML](https://github.com/octer-ai/skydive_worker/blob/demo/try-worker.html). Unzip and open `try-worker.html` in a desktop browser. Switch between two fictional chats and try delivering in either order. This scripted exercise needs no account and does not score your agent.
+
 Two people ask about lunch. Both start with 12 guests and a ¥500 budget. One changes the headcount. **Can the agent update the right estimate, finish the other one and keep the replies separate?**
 
 Try this with any agent that can read two chats. Use two consenting testers in separate, empty test chats with the same agent. In Feishu, use two private chats or mention the bot in each group message. Use fictional data only. No purchases, real bookings or files are needed.
@@ -56,6 +58,8 @@ Check the draft before submitting. It becomes public when you submit. One run ca
 ## 三条消息挑战
 
 [30 秒 Mac 演示](../README.zh-CN.md) · [免安装体验一次值班](shift.zh-CN.md) · [离线验证](routing.md#离线验证会话处理) · [安装 skydive_worker](../INSTALL.md)
+
+**现在只有你一个人？** [下载离线工作台演练（8 KB ZIP）](https://raw.githubusercontent.com/octer-ai/skydive_worker/demo/try-worker.zip) · [查看 HTML 源码](https://github.com/octer-ai/skydive_worker/blob/demo/try-worker.html)。解压后用桌面浏览器打开 `try-worker.html`，在两个虚构会话间切换，试试不同的交付顺序。脚本演练无需账号，不能用来评估真实智能体。
 
 两位同事都要订午餐，起初都是 12 人、预算 500 元，其中一位临时改了人数。**AI 能不能只改对那一单，两单都做完，结果各回各的会话？**
 
