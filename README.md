@@ -4,6 +4,7 @@
   <p><strong>Give Skydive a desk.</strong></p>
   <p>An open-source Mac workspace for Skydive, with a shared inbox, a work queue, a log, and Self-Evolving Memory.</p>
   <p>Change the brief mid-task. Skydive can pick up the new request, resume unfinished work, and reply to each teammate where they asked.</p>
+  <p><strong><a href="https://octer-ai.github.io/skydive_worker/?start=handoff&amp;lang=en">Try it in your browser →</a></strong><br>Two requests are open. One deadline has changed. Pick what to send in this scripted demo. No login or download.</p>
   <p><a href="README.zh-CN.md">简体中文</a> · <a href="#install">Install with Codex</a> · <a href="INSTALL.en.md">Setup guide</a> · <a href="docs/DEMO.md">Demo timeline</a> · <a href="LICENSE">MIT</a></p>
 </div>
 

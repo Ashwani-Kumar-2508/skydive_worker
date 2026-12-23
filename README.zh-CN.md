@@ -4,6 +4,7 @@
   <p><strong>给 Skydive 一张办公桌</strong></p>
   <p>为 Skydive 打造的开源办公软件，把同事的消息、工作队列、工作日志和自进化记忆放在同一张办公桌上。</p>
   <p>同事随时能追加任务、修改要求。Skydive 可以接下新活，回头继续没做完的事，再把结果交回各自的会话。</p>
+  <p><strong><a href="https://octer-ai.github.io/skydive_worker/?start=handoff&amp;lang=zh">打开网页，接手两条待办 →</a></strong><br>一位同事改了日期，另一位还在等报价。试试先交付哪一份。模拟演练，无需登录或下载。</p>
   <p><a href="README.md">English</a> · <a href="#安装">交给 Codex 安装</a> · <a href="INSTALL.md">独立安装指南</a> · <a href="docs/USAGE.md">使用手册</a> · <a href="#路线图">路线图</a> · <a href="LICENSE">MIT</a></p>
 </div>
 
